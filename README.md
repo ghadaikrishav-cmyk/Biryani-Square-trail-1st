@@ -1,20 +1,36 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Biryani Square - Authentic Hyderabadi Taste
 
-# Run and deploy your AI Studio app
+Premium food delivery service specializing in authentic Hyderabadi Biryani, Chicken specialties, and more. Order now for a feast of irresistible flavors!
 
-This contains everything you need to run your app locally.
+## Features
 
-View your app in AI Studio: https://ai.studio/apps/a7de7d97-98d0-4adb-b324-5edf479203a0
+- **Real-time Menu**: Browse our authentic menu with categories and subcategories.
+- **Easy Ordering**: Simple checkout process with delivery and pickup options.
+- **Order Tracking**: Track your order status in real-time from preparation to delivery.
+- **Admin Dashboard**: Manage menu items, categories, coupons, and track sales.
+- **Coupon System**: Apply discount codes for special offers.
+- **Branding**: Custom logo and restaurant details.
 
-## Run Locally
+## Tech Stack
 
-**Prerequisites:**  Node.js
+- **Frontend**: React, Tailwind CSS, Framer Motion
+- **Backend**: Firebase (Firestore & Authentication)
+- **Icons**: Lucide React
+- **Notifications**: Sonner
 
+## Development
 
 1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+   ```bash
+   npm install
+   ```
+
+2. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+3. Build for production:
+   ```bash
+   npm run build
+   ```
