@@ -10,6 +10,7 @@
         "description": { "type": "string" },
         "price": { "type": "number" },
         "category": { "type": "string" },
+        "subCategory": { "type": "string" },
         "dietaryType": { "type": "string", "enum": ["veg", "non-veg", "egg"] },
         "imageUrl": { "type": "string" },
         "isAvailable": { "type": "boolean" }
@@ -63,9 +64,11 @@
       "description": "A menu category",
       "type": "object",
       "properties": {
-        "name": { "type": "string" }
+        "name": { "type": "string" },
+        "isAvailable": { "type": "boolean" },
+        "parentId": { "type": "string" }
       },
-      "required": ["name"]
+      "required": ["name", "isAvailable"]
     },
     "ContactInfo": {
       "title": "ContactInfo",

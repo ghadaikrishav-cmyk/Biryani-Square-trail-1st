@@ -46,6 +46,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
   const [orderToDispatch, setOrderToDispatch] = useState<string | null>(null);
   const [trackingLinkInput, setTrackingLinkInput] = useState('');
   const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryParentId, setNewCategoryParentId] = useState<string>('');
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [editingSlide, setEditingSlide] = useState<HeroSlide | null>(null);
 
@@ -176,18 +177,27 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCategoryName.trim()) return;
-    if (categories.some(c => c.name === newCategoryName.trim())) {
+    if (categories.some(c => c.name === newCategoryName.trim() && c.parentId === (newCategoryParentId || undefined))) {
       toast.error('Category already exists');
       return;
     }
-    await store.saveCategory({ name: newCategoryName.trim(), isAvailable: true });
+    await store.saveCategory({ 
+      name: newCategoryName.trim(), 
+      isAvailable: true, 
+      parentId: newCategoryParentId || undefined 
+    });
     setNewCategoryName('');
+    setNewCategoryParentId('');
     setIsAddingCategory(false);
     toast.success('Category added successfully');
   };
 
   const handleDeleteCategory = async (id: string, name: string) => {
-    if (menuItems.some(item => item.category === name)) {
+    if (categories.some(c => c.parentId === id)) {
+      toast.error('Cannot delete category with existing subcategories');
+      return;
+    }
+    if (menuItems.some(item => item.category === name || item.subCategory === name)) {
       toast.error('Cannot delete category with existing items');
       return;
     }
@@ -222,8 +232,18 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
   };
 
   const toggleCategoryAvailability = async (category: Category) => {
-    await store.saveCategory({ ...category, isAvailable: !category.isAvailable });
-    toast.success(`Category ${category.name} is now ${!category.isAvailable ? 'Available' : 'Out of Stock'}`);
+    const newStatus = !category.isAvailable;
+    await store.saveCategory({ ...category, isAvailable: newStatus });
+    
+    // If it's a parent category, also update all subcategories
+    if (!category.parentId) {
+      const subCats = categories.filter(c => c.parentId === category.id);
+      for (const sub of subCats) {
+        await store.saveCategory({ ...sub, isAvailable: newStatus });
+      }
+    }
+    
+    toast.success(`Category ${category.name} is now ${newStatus ? 'Available' : 'Out of Stock'}`);
   };
 
   const handleAIGenerateImage = async (name: string, isEdit: boolean) => {
@@ -885,15 +905,35 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                       <select
                         className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-orange-500 outline-none"
                         value={newItem.category}
-                        onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
+                        onChange={(e) => {
+                          const cat = categories.find(c => c.name === e.target.value);
+                          setNewItem({ ...newItem, category: e.target.value, subCategory: '' });
+                        }}
                       >
-                        {categories.map(cat => (
+                        {categories.filter(c => !c.parentId).map(cat => (
                           <option key={cat.id} value={cat.name}>{cat.name}</option>
                         ))}
                       </select>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
+                    {categories.some(c => c.parentId === categories.find(pc => pc.name === newItem.category)?.id) && (
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-1">Sub-Category</label>
+                        <select
+                          className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-orange-500 outline-none"
+                          value={newItem.subCategory || ''}
+                          onChange={(e) => setNewItem({ ...newItem, subCategory: e.target.value })}
+                        >
+                          <option value="">None</option>
+                          {categories
+                            .filter(c => c.parentId === categories.find(pc => pc.name === newItem.category)?.id)
+                            .map(sub => (
+                              <option key={sub.id} value={sub.name}>{sub.name}</option>
+                            ))}
+                        </select>
+                      </div>
+                    )}
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-2">Dietary Type</label>
                       <div className="flex space-x-4">
@@ -1038,15 +1078,32 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                       <select
                         className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 outline-none"
                         value={editingItem.category}
-                        onChange={(e) => setEditingItem({ ...editingItem, category: e.target.value })}
+                        onChange={(e) => setEditingItem({ ...editingItem, category: e.target.value, subCategory: '' })}
                       >
-                        {categories.map(cat => (
+                        {categories.filter(c => !c.parentId).map(cat => (
                           <option key={cat.id} value={cat.name}>{cat.name}</option>
                         ))}
                       </select>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
+                    {categories.some(c => c.parentId === categories.find(pc => pc.name === editingItem.category)?.id) && (
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-1">Sub-Category</label>
+                        <select
+                          className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 outline-none"
+                          value={editingItem.subCategory || ''}
+                          onChange={(e) => setEditingItem({ ...editingItem, subCategory: e.target.value })}
+                        >
+                          <option value="">None</option>
+                          {categories
+                            .filter(c => c.parentId === categories.find(pc => pc.name === editingItem.category)?.id)
+                            .map(sub => (
+                              <option key={sub.id} value={sub.name}>{sub.name}</option>
+                            ))}
+                        </select>
+                      </div>
+                    )}
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-2">Dietary Type</label>
                       <div className="flex space-x-4">
@@ -1600,9 +1657,22 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 onSubmit={handleAddCategory}
-                className="bg-white p-8 rounded-2xl shadow-xl border border-gray-100 flex items-end space-x-4"
+                className="bg-white p-8 rounded-2xl shadow-xl border border-gray-100 grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
               >
-                <div className="flex-1">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Parent Category (Optional)</label>
+                  <select
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-orange-500 outline-none"
+                    value={newCategoryParentId}
+                    onChange={(e) => setNewCategoryParentId(e.target.value)}
+                  >
+                    <option value="">None (Top Level)</option>
+                    {categories.filter(c => !c.parentId).map(cat => (
+                      <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Category Name</label>
                   <input
                     type="text"
@@ -1642,9 +1712,20 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                   ) : (
                     categories.map((cat) => (
                       <tr key={cat.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-6 py-4 font-bold text-gray-900">{cat.name}</td>
+                        <td className="px-6 py-4">
+                          <div className="font-bold text-gray-900">{cat.name}</div>
+                          {cat.parentId && (
+                            <div className="text-xs text-gray-400 flex items-center">
+                              <span className="mr-1">Parent:</span>
+                              <span className="bg-gray-100 px-1.5 py-0.5 rounded">{categories.find(c => c.id === cat.parentId)?.name}</span>
+                            </div>
+                          )}
+                        </td>
                         <td className="px-6 py-4 text-gray-600">
-                          {menuItems.filter(item => item.category === cat.name).length} items
+                          {cat.parentId 
+                            ? menuItems.filter(item => item.subCategory === cat.name).length
+                            : menuItems.filter(item => item.category === cat.name).length
+                          } items
                         </td>
                         <td className="px-6 py-4">
                           <button

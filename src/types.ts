@@ -2,6 +2,7 @@ export interface Category {
   id: string;
   name: string;
   isAvailable: boolean;
+  parentId?: string;
 }
 
 export interface UserProfile {
@@ -28,6 +29,7 @@ export interface MenuItem {
   description: string;
   price: number;
   category: string;
+  subCategory?: string;
   dietaryType?: 'veg' | 'non-veg' | 'egg';
   imageUrl: string;
   isAvailable: boolean;

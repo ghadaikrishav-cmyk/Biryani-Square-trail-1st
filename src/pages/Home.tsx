@@ -66,11 +66,18 @@ export default function Home({ user }: { user: UserProfile | null }) {
 
   const filteredItems = menuItems.filter(item => {
     // Check if the item's category is available
-    const categoryObj = categories.find(c => c.name === item.category);
+    const categoryObj = categories.find(c => c.name === item.category && !c.parentId);
     const isCategoryAvailable = categoryObj ? categoryObj.isAvailable : true;
 
-    // Item must be available AND its category must be available
-    if (!item.isAvailable || !isCategoryAvailable) return false;
+    // Check if the item's subcategory is available (if applicable)
+    let isSubCategoryAvailable = true;
+    if (item.subCategory) {
+      const subCatObj = categories.find(c => c.name === item.subCategory && c.parentId === categoryObj?.id);
+      if (subCatObj) isSubCategoryAvailable = subCatObj.isAvailable;
+    }
+
+    // Item must be available AND its category must be available AND its subcategory must be available
+    if (!item.isAvailable || !isCategoryAvailable || !isSubCategoryAvailable) return false;
 
     const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -386,10 +393,31 @@ export default function Home({ user }: { user: UserProfile | null }) {
             ))}
           </div>
         ) : filteredItems.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {filteredItems.map((item) => (
-              <MenuItemCard key={item.id} item={item} />
-            ))}
+          <div className="space-y-12">
+            {/* Group by subcategory */}
+            {Array.from(new Set(filteredItems.map(item => item.subCategory || ''))).sort((a: string, b: string) => {
+              if (a === '') return -1;
+              if (b === '') return 1;
+              return a.localeCompare(b);
+            }).map(subCat => {
+              const subCatItems = filteredItems.filter(item => (item.subCategory || '') === subCat);
+              if (subCatItems.length === 0) return null;
+              
+              return (
+                <div key={subCat || 'general'} className="space-y-6">
+                  {subCat && (
+                    <h3 className="text-xl font-bold text-gray-800 border-l-4 border-orange-500 pl-4">
+                      {subCat}
+                    </h3>
+                  )}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {subCatItems.map((item) => (
+                      <MenuItemCard key={item.id} item={item} />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">

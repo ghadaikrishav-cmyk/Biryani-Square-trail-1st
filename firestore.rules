@@ -52,7 +52,8 @@ service cloud.firestore {
              data.price is number && data.price >= 0 &&
              data.category is string &&
              data.imageUrl is string &&
-             data.isAvailable is bool;
+             data.isAvailable is bool &&
+             (!('subCategory' in data) || data.subCategory is string);
     }
 
     function isValidOrder(data) {
