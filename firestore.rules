@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "ghadaikrishav@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isCustomerCare() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'customer-care' || isAdmin());
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidString(field, min, max) {
+      return request.resource.data[field] is string && 
+             request.resource.data[field].size() >= min && 
+             request.resource.data[field].size() <= max;
+    }
+
+    function isValidCoupon(data) {
+      return data.code is string && data.code.size() >= 3 && data.code.size() <= 20 &&
+             data.discountPercentage is number && data.discountPercentage >= 0 && data.discountPercentage <= 100 &&
+             data.maxDiscountAmount is number && data.maxDiscountAmount >= 0 &&
+             data.minOrderAmount is number && data.minOrderAmount >= 0 &&
+             data.targetAudience in ['all', 'selective'] &&
+             data.validDays is list &&
+             data.isActive is bool &&
+             data.createdAt is string;
+    }
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() > 0 &&
+             data.email is string && data.email.size() > 0 &&
+             data.displayName is string &&
+             data.role in ['customer', 'admin', 'customer-care'];
+    }
+
+    function isValidMenuItem(data) {
+      return data.name is string && data.name.size() > 0 &&
+             data.price is number && data.price >= 0 &&
+             data.category is string &&
+             data.imageUrl is string &&
+             data.isAvailable is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.customerId is string &&
+             data.customerName is string &&
+             data.customerPhone is string &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.status in ['pending', 'accepted', 'preparing', 'ready-for-pickup', 'picked-up', 'out-for-delivery', 'delivered', 'cancelled'] &&
+             data.deliveryType in ['delivery', 'pickup'] &&
+             data.address is string &&
+             data.createdAt is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create, update: if isAuthenticated() && isOwner(userId) && 
+        isValidUser(request.resource.data) &&
+        (request.resource.data.role == (resource == null ? 'customer' : resource.data.role) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /menu_items/{itemId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidMenuItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /hero_slides/{slideId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.customerId || isCustomerCare());
+      allow create: if isAuthenticated() && request.resource.data.customerId == request.auth.uid && isValidOrder(request.resource.data);
+      allow update: if isCustomerCare() && isValidOrder(request.resource.data);
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidCoupon(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

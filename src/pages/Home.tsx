@@ -1,0 +1,502 @@
+import React, { useState, useEffect } from 'react';
+import { store } from '../lib/store';
+import { Category, HeroSlide, MenuItem, UserProfile, Order } from '../types';
+import MenuItemCard from '../components/MenuItemCard';
+import { Search, Filter, Clock, CheckCircle, Truck, ExternalLink, ChevronDown, ChevronUp, MapPin, UtensilsCrossed, XCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { formatPrice } from '../lib/utils';
+
+export default function Home({ user }: { user: UserProfile | null }) {
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [dietaryFilter, setDietaryFilter] = useState<'all' | 'veg' | 'non-veg' | 'egg'>('all');
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [myOrders, setMyOrders] = useState<Order[]>([]);
+  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+
+    // Subscribe to Menu Items
+    const unsubscribeMenu = store.subscribeMenu((items) => {
+      setMenuItems(items);
+      setLoading(false);
+    });
+
+    // Subscribe to Hero Slides
+    const unsubscribeSlides = store.subscribeHeroSlides((slides) => {
+      setHeroSlides(slides);
+    });
+
+    // Subscribe to Categories
+    const unsubscribeCategories = store.subscribeCategories((cats) => {
+      setCategories(cats);
+    });
+
+    // Subscribe to Orders if user is logged in
+    let unsubscribeOrders: (() => void) | undefined;
+    if (user) {
+      unsubscribeOrders = store.subscribeOrders((allOrders) => {
+        const userOrders = allOrders.filter(o => o.customerId === user.uid);
+        setMyOrders(userOrders);
+      });
+    }
+
+    return () => {
+      unsubscribeMenu();
+      unsubscribeSlides();
+      unsubscribeCategories();
+      if (unsubscribeOrders) unsubscribeOrders();
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (heroSlides.length > 0) {
+      const timer = setInterval(() => {
+        setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+      }, 5000);
+      return () => clearInterval(timer);
+    }
+  }, [heroSlides]);
+
+  const filteredItems = menuItems.filter(item => {
+    // Check if the item's category is available
+    const categoryObj = categories.find(c => c.name === item.category);
+    const isCategoryAvailable = categoryObj ? categoryObj.isAvailable : true;
+
+    // Item must be available AND its category must be available
+    if (!item.isAvailable || !isCategoryAvailable) return false;
+
+    const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         item.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesDietary = dietaryFilter === 'all' || item.dietaryType === dietaryFilter;
+    return matchesCategory && matchesSearch && matchesDietary;
+  });
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-12">
+      {/* Active Orders Tracking Section */}
+      {user && myOrders.length > 0 && (
+        <section className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-gray-900 flex items-center space-x-2">
+              <Clock className="w-6 h-6 text-orange-500" />
+              <span>Track Your Orders</span>
+            </h2>
+          </div>
+          <div className="grid gap-4">
+            {myOrders.filter(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status)).map((order) => (
+              <div key={order.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div 
+                  className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
+                  onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
+                >
+                  <div className="flex items-center space-x-4">
+                    <div className={`p-3 rounded-xl ${
+                      order.status === 'pending' ? 'bg-orange-100 text-orange-600' :
+                      order.status === 'accepted' ? 'bg-green-100 text-green-600' :
+                      order.status === 'preparing' ? 'bg-blue-100 text-blue-600' :
+                      order.status === 'ready-for-pickup' ? 'bg-indigo-100 text-indigo-600' :
+                      'bg-purple-100 text-purple-600'
+                    }`}>
+                      {order.status === 'pending' && <Clock className="w-6 h-6" />}
+                      {order.status === 'accepted' && <CheckCircle className="w-6 h-6" />}
+                      {order.status === 'preparing' && <Clock className="w-6 h-6" />}
+                      {order.status === 'ready-for-pickup' && <CheckCircle className="w-6 h-6" />}
+                      {order.status === 'out-for-delivery' && <Truck className="w-6 h-6" />}
+                      {order.status === 'picked-up' && <CheckCircle className="w-6 h-6" />}
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-gray-900 capitalize">Order {order.status.replace(/-/g, ' ')}</p>
+                      <p className="text-xs text-gray-500">#{order.id.slice(-6)} • {order.items.length} items • {formatPrice(order.totalAmount)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-4">
+                    {order.trackingLink && order.status === 'out-for-delivery' && (
+                      <a 
+                        href={order.trackingLink} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="bg-orange-500 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center space-x-2 hover:bg-orange-600 transition-all"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span>Track Delivery</span>
+                      </a>
+                    )}
+                    {expandedOrder === order.id ? <ChevronUp className="w-5 h-5 text-gray-400" /> : <ChevronDown className="w-5 h-5 text-gray-400" />}
+                  </div>
+                </div>
+
+                <AnimatePresence>
+                  {expandedOrder === order.id && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="border-t border-gray-50 bg-gray-50/50 p-6"
+                    >
+                      <div className="relative">
+                        {/* Timeline Line */}
+                        <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-gray-200" />
+                        
+                        <div className="space-y-8 relative">
+                          {(order.deliveryType === 'delivery' ? [
+                            { status: 'pending', label: 'Order Placed', icon: Clock },
+                            { status: 'accepted', label: 'Order Accepted', icon: CheckCircle },
+                            { status: 'preparing', label: 'Food is being Prepared', icon: Clock },
+                            { status: 'out-for-delivery', label: 'Out for Delivery', icon: Truck },
+                            { status: 'delivered', label: 'Delivered', icon: CheckCircle }
+                          ] : [
+                            { status: 'pending', label: 'Order Placed', icon: Clock },
+                            { status: 'accepted', label: 'Order Accepted', icon: CheckCircle },
+                            { status: 'preparing', label: 'Food is being Prepared', icon: Clock },
+                            { status: 'ready-for-pickup', label: 'Ready for Pickup', icon: CheckCircle },
+                            { status: 'picked-up', label: 'Picked Up', icon: CheckCircle }
+                          ]).map((step, idx) => {
+                            const historyItem = order.statusHistory?.find(h => h.status === step.status);
+                            const isCompleted = !!historyItem;
+                            const isCurrent = order.status === step.status;
+
+                            return (
+                              <div key={step.status} className="flex items-start space-x-6">
+                                <div className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center ${
+                                  isCompleted ? 'bg-orange-500 text-white' : 'bg-gray-200 text-gray-400'
+                                }`}>
+                                  <step.icon className="w-3.5 h-3.5" />
+                                </div>
+                                <div className="flex-1 -mt-1">
+                                  <p className={`text-sm font-bold ${isCompleted ? 'text-gray-900' : 'text-gray-400'}`}>
+                                    {step.label}
+                                  </p>
+                                  {historyItem && (
+                                    <p className="text-xs text-gray-500">
+                                      {new Date(historyItem.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    </p>
+                                  )}
+                                  {isCurrent && step.status === 'out-for-delivery' && order.trackingLink && (
+                                    <div className="mt-2">
+                                      <a 
+                                        href={order.trackingLink}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-xs text-orange-500 font-bold flex items-center hover:underline"
+                                      >
+                                        <ExternalLink className="w-3 h-3 mr-1" />
+                                        Click here to track your delivery partner
+                                      </a>
+                                    </div>
+                                  )}
+                                  {isCurrent && step.status === 'ready-for-pickup' && (
+                                    <div className="mt-2 p-3 bg-indigo-50 rounded-xl border border-indigo-100">
+                                      <p className="text-xs font-bold text-indigo-900 mb-1 flex items-center">
+                                        <MapPin className="w-3 h-3 mr-1" />
+                                        Pickup Address:
+                                      </p>
+                                      <p className="text-xs text-indigo-700">
+                                        J2/504 Inside The Meadows Society, Shantigram, Ahmedabad, 382421
+                                      </p>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Hero Slider Section */}
+      {heroSlides.length > 0 && (
+        <section className="relative h-[500px] rounded-[40px] overflow-hidden flex items-center justify-center text-center px-6 shadow-2xl">
+          <motion.div 
+            key={currentSlide}
+            initial={{ opacity: 0, scale: 1.1 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.2 }}
+            className="absolute inset-0 w-full h-full"
+          >
+            <img 
+              src={heroSlides[currentSlide].url} 
+              alt="Hero Slide"
+              className="w-full h-full object-cover brightness-[0.4]"
+              referrerPolicy="no-referrer"
+            />
+          </motion.div>
+
+          <div className="relative z-10 max-w-3xl space-y-8">
+            <motion.div
+              key={`content-${currentSlide}`}
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
+            >
+              <h1 className="text-5xl md:text-7xl font-black text-white tracking-tight leading-tight">
+                {heroSlides[currentSlide].title.split(',').map((part, i) => (
+                  <span key={i} className={i === 1 ? "text-orange-500" : ""}>
+                    {part}{i === 0 && ","}
+                  </span>
+                ))}
+              </h1>
+              <p className="text-xl text-gray-200 mt-4 font-medium">
+                {heroSlides[currentSlide].subtitle}
+              </p>
+            </motion.div>
+            
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="flex items-center bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-2 shadow-2xl max-w-xl mx-auto"
+            >
+              <Search className="w-6 h-6 text-white/60 ml-4" />
+              <input 
+                type="text" 
+                placeholder="Search for your favorite dishes..."
+                className="flex-1 px-4 py-4 outline-none bg-transparent text-white placeholder:text-white/60 text-lg"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </motion.div>
+
+            <div className="flex justify-center space-x-2">
+              {heroSlides.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setCurrentSlide(i)}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    currentSlide === i ? 'w-8 bg-orange-500' : 'w-2 bg-white/40'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Categories */}
+      <section className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-bold text-gray-900">Explore Categories</h2>
+          <div className="flex items-center text-gray-500 text-sm">
+            <Filter className="w-4 h-4 mr-1" />
+            <span>Filter</span>
+          </div>
+        </div>
+        
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center space-x-4 overflow-x-auto pb-4 md:pb-0 scrollbar-hide">
+            <button
+              onClick={() => setSelectedCategory('All')}
+              className={`px-6 py-3 rounded-xl font-bold transition-all whitespace-nowrap ${
+                selectedCategory === 'All' 
+                  ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' 
+                  : 'bg-white text-gray-600 hover:bg-orange-50 border border-gray-100'
+              }`}
+            >
+              All
+            </button>
+            {categories.filter(c => c.isAvailable).map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.name)}
+                className={`px-6 py-3 rounded-xl font-bold transition-all whitespace-nowrap ${
+                  selectedCategory === cat.name 
+                    ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' 
+                    : 'bg-white text-gray-600 hover:bg-orange-50 border border-gray-100'
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center bg-white p-1 rounded-2xl border border-gray-100 shadow-sm self-start md:self-auto">
+            <button
+              onClick={() => setDietaryFilter('all')}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+                dietaryFilter === 'all' ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => setDietaryFilter('veg')}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-2 ${
+                dietaryFilter === 'veg' ? 'bg-green-50 text-green-600' : 'text-gray-500 hover:text-green-600'
+              }`}
+            >
+              <div className="w-2 h-2 rounded-full bg-green-500" />
+              <span>Veg</span>
+            </button>
+            <button
+              onClick={() => setDietaryFilter('non-veg')}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-2 ${
+                dietaryFilter === 'non-veg' ? 'bg-red-50 text-red-600' : 'text-gray-500 hover:text-red-600'
+              }`}
+            >
+              <div className="w-2 h-2 rounded-full bg-red-500" />
+              <span>Non-Veg</span>
+            </button>
+            <button
+              onClick={() => setDietaryFilter('egg')}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-2 ${
+                dietaryFilter === 'egg' ? 'bg-yellow-50 text-yellow-600' : 'text-gray-500 hover:text-yellow-600'
+              }`}
+            >
+              <div className="w-2 h-2 rounded-full bg-yellow-500" />
+              <span>Egg</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Menu Grid */}
+      <section id="menu-grid" className="space-y-8">
+        <h2 className="text-3xl font-bold text-gray-900">
+          {selectedCategory === 'All' ? 'Our Best Sellers' : selectedCategory}
+        </h2>
+
+        {loading ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-32 bg-gray-200 animate-pulse rounded-2xl"></div>
+            ))}
+          </div>
+        ) : filteredItems.length > 0 ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {filteredItems.map((item) => (
+              <MenuItemCard key={item.id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
+            <p className="text-gray-500 text-lg">No items found in this category.</p>
+          </div>
+        )}
+      </section>
+
+      {/* Floating Category Menu */}
+      <div className="fixed bottom-8 right-8 z-50">
+        <AnimatePresence>
+          {isMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="absolute bottom-20 right-0 w-72 bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden"
+            >
+              <div className="p-6 space-y-6">
+                <div className="flex items-center justify-between border-b border-gray-50 pb-4">
+                  <h3 className="text-lg font-black text-gray-900">Your Menu</h3>
+                  <span className="bg-orange-50 text-orange-600 px-3 py-1 rounded-full text-xs font-black">
+                    {menuItems.filter(i => i.isAvailable).length} Items
+                  </span>
+                </div>
+                
+                <div className="space-y-1 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+                  <button
+                    onClick={() => {
+                      setSelectedCategory('All');
+                      setIsMenuOpen(false);
+                      const element = document.getElementById('menu-grid');
+                      if (element) {
+                        const offset = 100;
+                        const bodyRect = document.body.getBoundingClientRect().top;
+                        const elementRect = element.getBoundingClientRect().top;
+                        const elementPosition = elementRect - bodyRect;
+                        const offsetPosition = elementPosition - offset;
+                        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+                      }
+                    }}
+                    className={`w-full flex items-center justify-between p-3 rounded-xl transition-all group ${
+                      selectedCategory === 'All' ? 'bg-orange-50' : 'hover:bg-gray-50'
+                    }`}
+                  >
+                    <span className={`text-sm font-bold ${selectedCategory === 'All' ? 'text-orange-600' : 'text-gray-700'}`}>
+                      All Items
+                    </span>
+                    <span className="text-xs text-gray-400 font-bold">{menuItems.filter(i => i.isAvailable).length}</span>
+                  </button>
+
+                  {categories.filter(c => c.isAvailable).map((cat) => {
+                    const itemCount = menuItems.filter(i => i.category === cat.name && i.isAvailable).length;
+                    return (
+                      <button
+                        key={cat.id}
+                        onClick={() => {
+                          setSelectedCategory(cat.name);
+                          setIsMenuOpen(false);
+                          const element = document.getElementById('menu-grid');
+                          if (element) {
+                            const offset = 100;
+                            const bodyRect = document.body.getBoundingClientRect().top;
+                            const elementRect = element.getBoundingClientRect().top;
+                            const elementPosition = elementRect - bodyRect;
+                            const offsetPosition = elementPosition - offset;
+                            window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+                          }
+                        }}
+                        className={`w-full flex items-center justify-between p-3 rounded-xl transition-all group ${
+                          selectedCategory === cat.name ? 'bg-orange-50' : 'hover:bg-gray-50'
+                        }`}
+                      >
+                        <span className={`text-sm font-bold ${selectedCategory === cat.name ? 'text-orange-600' : 'text-gray-700'}`}>
+                          {cat.name}
+                        </span>
+                        <span className="text-xs text-gray-400 font-bold">{itemCount}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <button
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          className={`flex items-center space-x-2 px-6 py-4 rounded-2xl font-bold shadow-2xl transition-all ${
+            isMenuOpen 
+              ? 'bg-gray-800 text-white' 
+              : 'bg-gray-800 text-white hover:bg-gray-900'
+          }`}
+        >
+          {isMenuOpen ? (
+            <>
+              <XCircle className="w-5 h-5" />
+              <span>Close</span>
+            </>
+          ) : (
+            <>
+              <UtensilsCrossed className="w-5 h-5" />
+              <span>Menu</span>
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}

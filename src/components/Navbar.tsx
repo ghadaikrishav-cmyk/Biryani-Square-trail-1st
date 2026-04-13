@@ -1,0 +1,114 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { ShoppingCart, User, LogOut, ShieldCheck } from 'lucide-react';
+import { UserProfile, ContactInfo } from '../types';
+import { useCart } from '../lib/CartContext';
+import { useState, useEffect } from 'react';
+import Cart from './Cart';
+import { signOut } from 'firebase/auth';
+import { auth } from '../lib/firebase';
+import { store } from '../lib/store';
+import { toast } from 'sonner';
+
+export default function Navbar({ user }: { user: UserProfile | null }) {
+  const navigate = useNavigate();
+  const { items } = useCart();
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [contactInfo, setContactInfo] = useState<ContactInfo | null>(null);
+
+  useEffect(() => {
+    store.getContact().then(setContactInfo);
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      toast.success('Logged out successfully');
+      navigate('/');
+    } catch (error) {
+      toast.error('Failed to logout');
+    }
+  };
+
+  return (
+    <nav className="bg-white shadow-sm sticky top-0 z-50">
+      <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+        <Link to="/" className="flex items-center space-x-3 group">
+          <div className="w-10 h-10 bg-orange-500 rounded-xl overflow-hidden shadow-lg shadow-orange-100 group-hover:scale-105 transition-transform">
+            {contactInfo?.logoUrl ? (
+              <img 
+                src={contactInfo.logoUrl} 
+                alt="Biryani Square Logo" 
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <img 
+                src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&q=80&w=100&h=100" 
+                alt="Biryani Square Logo" 
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+            )}
+          </div>
+          <div className="flex flex-col">
+            <span className="text-lg font-black text-gray-900 leading-none tracking-tight uppercase">
+              {contactInfo?.name?.split(' ')[0] || 'BIRYANI'}
+            </span>
+            <span className="text-xs font-bold text-orange-500 tracking-[0.2em] leading-none mt-1 uppercase">
+              {contactInfo?.name?.split(' ').slice(1).join(' ') || 'SQUARE'}
+            </span>
+          </div>
+        </Link>
+
+        <div className="flex items-center space-x-6">
+          {(user?.role === 'admin' || user?.role === 'customer-care') && (
+            <Link to="/admin" className="flex items-center text-gray-600 hover:text-orange-500 transition-colors">
+              <ShieldCheck className="w-5 h-5 mr-1" />
+              <span className="hidden sm:inline">{user?.role === 'admin' ? 'Admin' : 'Care'}</span>
+            </Link>
+          )}
+
+          <button 
+            onClick={() => setIsCartOpen(true)}
+            className="relative p-2 text-gray-600 hover:text-orange-500 transition-colors"
+          >
+            <ShoppingCart className="w-6 h-6" />
+            {items.length > 0 && (
+              <span className="absolute top-0 right-0 bg-orange-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                {items.reduce((sum, i) => sum + i.quantity, 0)}
+              </span>
+            )}
+          </button>
+
+          {user ? (
+            <div className="flex items-center space-x-4">
+              <Link to="/profile" className="hidden sm:flex flex-col items-end hover:text-orange-500 transition-colors">
+                <span className="text-sm font-medium text-gray-900">{user.displayName}</span>
+                <span className="text-xs text-gray-500 capitalize">{user.role}</span>
+              </Link>
+              <Link to="/profile" className="sm:hidden p-2 text-gray-600 hover:text-orange-500 transition-colors">
+                <User className="w-6 h-6" />
+              </Link>
+              <button 
+                onClick={handleLogout}
+                className="p-2 text-gray-600 hover:text-red-500 transition-colors"
+              >
+                <LogOut className="w-6 h-6" />
+              </button>
+            </div>
+          ) : (
+            <Link 
+              to="/login" 
+              className="flex items-center space-x-1 text-gray-600 hover:text-orange-500 transition-colors"
+            >
+              <User className="w-6 h-6" />
+              <span className="hidden sm:inline font-medium">Login</span>
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {isCartOpen && <Cart isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />}
+    </nav>
+  );
+}
