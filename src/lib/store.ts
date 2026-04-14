@@ -405,10 +405,10 @@ export const INITIAL_SLIDES: HeroSlide[] = [
 
 export const INITIAL_CONTACT: ContactInfo = {
   name: "Biryani Square",
-  address: "1 km, Adalaj, Ahmedabad, Gujarat",
-  phone: "+91 98765 43210",
+  address: "J2/504 The Meadows, (Inside Meadows Campus) Shantigram, Ahmedabad, 382421",
+  phone: "+91 90999 25323",
   email: "contact@biryanisquare.com",
-  whatsapp: "919876543210",
+  whatsapp: "9099925323",
   logoUrl: ""
 };
 
@@ -651,6 +651,13 @@ export const store = {
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'settings/contact');
     }
+  },
+  subscribeContactInfo: (callback: (info: ContactInfo) => void) => {
+    return onSnapshot(doc(db, 'settings', 'contact'), (snapshot) => {
+      callback(snapshot.exists() ? (snapshot.data() as ContactInfo) : INITIAL_CONTACT);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'settings/contact');
+    });
   },
 
   // Delivery Settings

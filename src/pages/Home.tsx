@@ -6,6 +6,7 @@ import MenuItemCard from '../components/MenuItemCard';
 import { Search, Filter, Clock, CheckCircle, Truck, ExternalLink, ChevronDown, ChevronUp, MapPin, UtensilsCrossed, XCircle, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatPrice } from '../lib/utils';
+import { toast } from 'sonner';
 
 export default function Home({ user }: { user: UserProfile | null }) {
   const navigate = useNavigate();
@@ -20,6 +21,25 @@ export default function Home({ user }: { user: UserProfile | null }) {
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [trackOrderId, setTrackOrderId] = useState('');
+  const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
+  const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
+  const [contactInfo, setContactInfo] = useState<any>(null);
+
+  const handleTrackOrder = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!trackOrderId.trim()) return;
+
+    const orders = await store.getOrders();
+    const order = orders.find(o => o.id.toLowerCase() === trackOrderId.toLowerCase() || o.id.slice(-6).toLowerCase() === trackOrderId.toLowerCase());
+    
+    if (order) {
+      setTrackedOrder(order);
+      setIsTrackModalOpen(true);
+    } else {
+      toast.error('Order not found. Please check the ID.');
+    }
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -40,6 +60,11 @@ export default function Home({ user }: { user: UserProfile | null }) {
       setCategories(cats);
     });
 
+    // Subscribe to Contact Info
+    const unsubscribeContact = store.subscribeContactInfo((contact) => {
+      setContactInfo(contact);
+    });
+
     // Subscribe to Orders if user is logged in
     let unsubscribeOrders: (() => void) | undefined;
     if (user) {
@@ -53,6 +78,7 @@ export default function Home({ user }: { user: UserProfile | null }) {
       unsubscribeMenu();
       unsubscribeSlides();
       unsubscribeCategories();
+      unsubscribeContact();
       if (unsubscribeOrders) unsubscribeOrders();
     };
   }, [user]);
@@ -98,39 +124,204 @@ export default function Home({ user }: { user: UserProfile | null }) {
 
   return (
     <div className="space-y-12">
+      {/* Track Order Modal */}
+      <AnimatePresence>
+        {isTrackModalOpen && trackedOrder && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsTrackModalOpen(false)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="relative bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden"
+            >
+              <div className="p-6 border-b flex items-center justify-between bg-orange-500 text-white">
+                <div className="flex items-center space-x-3">
+                  <Clock className="w-6 h-6" />
+                  <h3 className="text-xl font-bold">Track Order #{trackedOrder.id.slice(-6)}</h3>
+                </div>
+                <button onClick={() => setIsTrackModalOpen(false)} className="p-2 hover:bg-white/20 rounded-full transition-colors">
+                  <XCircle className="w-6 h-6" />
+                </button>
+              </div>
+              
+              <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">Status</p>
+                    <p className="text-lg font-black text-orange-500 capitalize">{trackedOrder.status.replace(/-/g, ' ')}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">Total Amount</p>
+                    <p className="text-lg font-black text-gray-900">{formatPrice(trackedOrder.totalAmount)}</p>
+                  </div>
+                </div>
+
+                {/* Horizontal Tracking Path */}
+                <div className="py-4">
+                  <div className="flex items-center justify-between relative">
+                    <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gray-100 rounded-full" />
+                    {(trackedOrder.deliveryType === 'delivery' ? [
+                      { status: 'pending', label: 'Pending' },
+                      { status: 'accepted', label: 'Accepted' },
+                      { status: 'preparing', label: 'Preparing' },
+                      { status: 'out-for-delivery', label: 'On Way' },
+                      { status: 'delivered', label: 'Delivered' }
+                    ] : [
+                      { status: 'pending', label: 'Pending' },
+                      { status: 'accepted', label: 'Accepted' },
+                      { status: 'preparing', label: 'Preparing' },
+                      { status: 'ready-for-pickup', label: 'Ready' },
+                      { status: 'picked-up', label: 'Picked' }
+                    ]).map((step, idx, arr) => {
+                      const isCompleted = arr.findIndex(s => s.status === trackedOrder.status) >= idx;
+                      const isCurrent = trackedOrder.status === step.status;
+                      
+                      return (
+                        <div key={step.status} className="relative z-10 flex flex-col items-center">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 ${
+                            isCompleted ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' : 'bg-white text-gray-300 border-2 border-gray-100'
+                          } ${isCurrent ? 'ring-4 ring-orange-100 scale-110' : ''}`}>
+                            {isCompleted ? <CheckCircle className="w-5 h-5" /> : <span className="text-xs font-bold">{idx + 1}</span>}
+                          </div>
+                          <span className={`text-[8px] mt-2 font-black uppercase tracking-tighter whitespace-nowrap ${
+                            isCompleted ? 'text-orange-600' : 'text-gray-400'
+                          }`}>
+                            {step.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    <div 
+                      className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-orange-500 rounded-full transition-all duration-1000"
+                      style={{ 
+                        width: `${(Math.max(0, (trackedOrder.deliveryType === 'delivery' ? 
+                          ['pending', 'accepted', 'preparing', 'out-for-delivery', 'delivered'] : 
+                          ['pending', 'accepted', 'preparing', 'ready-for-pickup', 'picked-up']
+                        ).indexOf(trackedOrder.status))) / 4 * 100}%` 
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4 pt-4 border-t border-gray-100">
+                  <div className="flex items-start text-sm text-gray-600">
+                    <MapPin className="w-4 h-4 mr-2 text-orange-500 mt-1 shrink-0" />
+                    <div>
+                      <p className="text-[10px] text-gray-400 uppercase font-bold">
+                        {trackedOrder.deliveryType === 'pickup' && ['ready-for-pickup', 'picked-up'].includes(trackedOrder.status) 
+                          ? 'Pickup Address' 
+                          : trackedOrder.deliveryType === 'pickup' ? 'Restaurant Address' : 'Delivery Address'}
+                      </p>
+                      <p className="font-medium">
+                        {trackedOrder.deliveryType === 'pickup' 
+                          ? (contactInfo?.address || 'J2/504 The Meadows, (Inside Meadows Campus) Shantigram, Ahmedabad, 382421')
+                          : trackedOrder.address}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Order Items</p>
+                    {trackedOrder.items.map((item, i) => (
+                      <div key={i} className="flex justify-between text-sm">
+                        <span className="text-gray-700">{item.name} x{item.quantity}</span>
+                        <span className="font-bold">{formatPrice(item.price * item.quantity)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {trackedOrder.trackingLink && trackedOrder.status === 'out-for-delivery' && (
+                  <a 
+                    href={trackedOrder.trackingLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-orange-500 text-white py-4 rounded-2xl font-bold flex items-center justify-center space-x-2 hover:bg-orange-600 transition-all shadow-lg shadow-orange-100"
+                  >
+                    <Truck className="w-5 h-5" />
+                    <span>Track on Live Map</span>
+                  </a>
+                )}
+              </div>
+              
+              <div className="p-6 bg-gray-50 border-t">
+                <button 
+                  onClick={() => setIsTrackModalOpen(false)}
+                  className="w-full py-3 text-gray-500 font-bold hover:text-gray-700 transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Active Orders Tracking Section */}
       {user && (
-        <section className="space-y-6">
+        <section id="tracking-section" className="space-y-6 scroll-mt-24">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-gray-900 flex items-center space-x-2">
               <Clock className="w-6 h-6 text-orange-500" />
               <span>{myOrders.some(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status)) ? 'Track Your Orders' : 'Your Orders'}</span>
             </h2>
-            {myOrders.length > 0 && (
-              <button 
-                onClick={() => navigate('/profile')}
-                className="text-sm font-bold text-orange-500 hover:underline flex items-center"
-              >
-                View History <ChevronRight className="w-4 h-4 ml-1" />
-              </button>
-            )}
+            <div className="flex items-center space-x-4">
+              <form onSubmit={handleTrackOrder} className="hidden md:flex items-center bg-white border border-gray-200 rounded-xl px-3 py-1 focus-within:border-orange-500 transition-all">
+                <Search className="w-4 h-4 text-gray-400 mr-2" />
+                <input 
+                  type="text" 
+                  placeholder="Track by Order ID..." 
+                  className="text-xs outline-none w-32"
+                  value={trackOrderId}
+                  onChange={(e) => setTrackOrderId(e.target.value)}
+                />
+                <button type="submit" className="text-[10px] font-bold text-orange-500 hover:text-orange-600 ml-2">Track</button>
+              </form>
+              {myOrders.length > 0 && (
+                <button 
+                  onClick={() => navigate('/profile')}
+                  className="text-sm font-bold text-orange-500 hover:underline flex items-center"
+                >
+                  View History <ChevronRight className="w-4 h-4 ml-1" />
+                </button>
+              )}
+            </div>
           </div>
           
           {myOrders.length === 0 ? (
-            <div className="bg-white p-8 rounded-3xl text-center border border-dashed border-gray-200">
+            <div className="bg-white p-8 rounded-3xl text-center border border-dashed border-gray-200 space-y-4">
               <p className="text-gray-500">You haven't placed any orders yet.</p>
-              <button 
-                onClick={() => {
-                  const element = document.getElementById('menu-grid');
-                  if (element) element.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="mt-4 text-orange-500 font-bold hover:underline"
-              >
-                Order something delicious!
-              </button>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button 
+                  onClick={() => {
+                    const element = document.getElementById('menu-grid');
+                    if (element) element.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="text-orange-500 font-bold hover:underline"
+                >
+                  Order something delicious!
+                </button>
+                <div className="h-4 w-[1px] bg-gray-200 hidden sm:block" />
+                <form onSubmit={handleTrackOrder} className="flex items-center bg-gray-50 border border-gray-100 rounded-xl px-4 py-2 focus-within:border-orange-500 transition-all">
+                  <input 
+                    type="text" 
+                    placeholder="Track by Order ID" 
+                    className="text-sm outline-none bg-transparent w-40"
+                    value={trackOrderId}
+                    onChange={(e) => setTrackOrderId(e.target.value)}
+                  />
+                  <button type="submit" className="text-sm font-bold text-orange-500 ml-2">Track</button>
+                </form>
+              </div>
             </div>
           ) : myOrders.filter(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status)).length === 0 ? (
-            <div className="bg-white p-8 rounded-3xl flex items-center justify-between border border-gray-100 shadow-sm">
+            <div className="bg-white p-8 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-6 border border-gray-100 shadow-sm">
               <div className="flex items-center space-x-4">
                 <div className="p-3 bg-green-50 text-green-600 rounded-xl">
                   <CheckCircle className="w-6 h-6" />
@@ -140,12 +331,24 @@ export default function Home({ user }: { user: UserProfile | null }) {
                   <p className="text-xs text-gray-500">Your last order was delivered successfully.</p>
                 </div>
               </div>
-              <button 
-                onClick={() => navigate('/profile')}
-                className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-xs font-bold transition-all"
-              >
-                View All Orders
-              </button>
+              <div className="flex items-center gap-3">
+                <form onSubmit={handleTrackOrder} className="flex items-center bg-gray-50 border border-gray-100 rounded-xl px-4 py-2 focus-within:border-orange-500 transition-all">
+                  <input 
+                    type="text" 
+                    placeholder="Track by Order ID" 
+                    className="text-xs outline-none bg-transparent w-32"
+                    value={trackOrderId}
+                    onChange={(e) => setTrackOrderId(e.target.value)}
+                  />
+                  <button type="submit" className="text-xs font-bold text-orange-500 ml-2">Track</button>
+                </form>
+                <button 
+                  onClick={() => navigate('/profile')}
+                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-xs font-bold transition-all"
+                >
+                  View All Orders
+                </button>
+              </div>
             </div>
           ) : (
             <div className="grid gap-4">
@@ -269,12 +472,25 @@ export default function Home({ user }: { user: UserProfile | null }) {
                                 </div>
                               ))}
                             </div>
-                            <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
-                              <div>
-                                <p className="text-[10px] text-gray-400 uppercase font-bold">Delivery Address</p>
-                                <p className="text-xs text-gray-600 mt-1">{order.address}</p>
+                            <div className="pt-4 border-t border-gray-100 flex justify-between items-start">
+                              <div className="flex-1 mr-4">
+                                <p className="text-[10px] text-gray-400 uppercase font-bold">
+                                  {order.deliveryType === 'pickup' && ['ready-for-pickup', 'picked-up'].includes(order.status) 
+                                    ? 'Pickup Address' 
+                                    : order.deliveryType === 'pickup' ? 'Restaurant Address' : 'Delivery Address'}
+                                </p>
+                                <p className="text-xs text-gray-600 mt-1 font-medium">
+                                  {order.deliveryType === 'pickup' 
+                                    ? (contactInfo?.address || 'J2/504 The Meadows, (Inside Meadows Campus) Shantigram, Ahmedabad, 382421')
+                                    : order.address}
+                                </p>
+                                {order.deliveryType === 'pickup' && order.status === 'ready-for-pickup' && (
+                                  <div className="mt-2 p-2 bg-green-50 rounded-lg border border-green-100">
+                                    <p className="text-[10px] text-green-700 font-bold">Your order is ready! Please visit the restaurant for pickup.</p>
+                                  </div>
+                                )}
                               </div>
-                              <div className="text-right">
+                              <div className="text-right shrink-0">
                                 <p className="text-[10px] text-gray-400 uppercase font-bold">Total Paid</p>
                                 <p className="text-sm font-black text-orange-500">{formatPrice(order.totalAmount)}</p>
                               </div>
@@ -333,16 +549,41 @@ export default function Home({ user }: { user: UserProfile | null }) {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="flex items-center bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-2 shadow-2xl max-w-xl mx-auto"
+              className="space-y-6"
             >
-              <Search className="w-6 h-6 text-white/60 ml-4" />
-              <input 
-                type="text" 
-                placeholder="Search for your favorite dishes..."
-                className="flex-1 px-4 py-4 outline-none bg-transparent text-white placeholder:text-white/60 text-lg"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+              <div className="flex items-center bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-2 shadow-2xl max-w-xl mx-auto">
+                <Search className="w-6 h-6 text-white/60 ml-4" />
+                <input 
+                  type="text" 
+                  placeholder="Search for your favorite dishes..."
+                  className="flex-1 px-4 py-4 outline-none bg-transparent text-white placeholder:text-white/60 text-lg"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              
+              <div className="flex flex-wrap justify-center gap-4">
+                <button 
+                  onClick={() => {
+                    const element = document.getElementById('menu-grid');
+                    if (element) element.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-2xl font-bold transition-all shadow-xl shadow-orange-200 flex items-center space-x-2"
+                >
+                  <UtensilsCrossed className="w-5 h-5" />
+                  <span>Order Now</span>
+                </button>
+                <button 
+                  onClick={() => {
+                    const element = document.getElementById('tracking-section');
+                    if (element) element.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border border-white/30 px-8 py-3 rounded-2xl font-bold transition-all flex items-center space-x-2"
+                >
+                  <Clock className="w-5 h-5" />
+                  <span>Track Order</span>
+                </button>
+              </div>
             </motion.div>
 
             <div className="flex justify-center space-x-2">

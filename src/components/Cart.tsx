@@ -444,6 +444,13 @@ export default function Cart({ isOpen, onClose }: { isOpen: boolean; onClose: ()
                       </button>
                     </div>
 
+                    {deliveryType === 'pickup' && (
+                      <div className="p-4 bg-orange-50 rounded-2xl border border-orange-100">
+                        <p className="text-[10px] text-gray-400 uppercase font-bold">Pickup Location</p>
+                        <p className="text-sm text-gray-700 font-bold mt-1">J2/504 The Meadows, (Inside Meadows Campus) Shantigram, Ahmedabad, 382421</p>
+                      </div>
+                    )}
+
                     <h3 className="font-bold text-lg pt-2">Contact & Delivery Details</h3>
                     <div className="space-y-3">
                       {deliveryType === 'delivery' && (

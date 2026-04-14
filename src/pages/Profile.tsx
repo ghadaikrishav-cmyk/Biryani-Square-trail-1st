@@ -11,16 +11,25 @@ export default function Profile({ user }: { user: UserProfile | null }) {
   const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [contactInfo, setContactInfo] = useState<any>(null);
 
   useEffect(() => {
     if (user) {
       setLoading(true);
-      const unsubscribe = store.subscribeOrders((allOrders) => {
+      const unsubscribeOrders = store.subscribeOrders((allOrders) => {
         const userOrders = allOrders.filter(o => o.customerId === user.uid);
         setOrders(userOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
         setLoading(false);
       });
-      return () => unsubscribe();
+      
+      const unsubscribeContact = store.subscribeContactInfo((contact) => {
+        setContactInfo(contact);
+      });
+
+      return () => {
+        unsubscribeOrders();
+        unsubscribeContact();
+      };
     } else {
       setLoading(false);
     }
@@ -138,8 +147,16 @@ export default function Profile({ user }: { user: UserProfile | null }) {
                   
                   <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-2 border-t md:border-t-0 pt-4 md:pt-0 border-gray-50">
                     <div className="text-left md:text-right">
-                      <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Total Amount</p>
-                      <p className="text-2xl font-black text-gray-900">{formatPrice(order.totalAmount)}</p>
+                      <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">
+                        {order.deliveryType === 'pickup' ? 'Pickup Address' : 'Total Amount'}
+                      </p>
+                      {order.deliveryType === 'pickup' ? (
+                        <p className="text-[10px] text-gray-600 font-bold max-w-[200px] leading-tight">
+                          {contactInfo?.address || 'J2/504 The Meadows, Shantigram'}
+                        </p>
+                      ) : (
+                        <p className="text-2xl font-black text-gray-900">{formatPrice(order.totalAmount)}</p>
+                      )}
                     </div>
                     <button 
                       onClick={() => {

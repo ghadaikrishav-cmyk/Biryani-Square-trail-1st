@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, User, LogOut, ShieldCheck, UserCircle, Clock } from 'lucide-react';
+import { ShoppingCart, User, LogOut, ShieldCheck, UserCircle, Clock, Search } from 'lucide-react';
 import { UserProfile, ContactInfo } from '../types';
 import { useCart } from '../lib/CartContext';
 import { useState, useEffect } from 'react';
@@ -75,15 +75,34 @@ export default function Navbar({ user }: { user: UserProfile | null }) {
 
         <div className="flex items-center space-x-6">
           {user && (
-            <Link to="/profile" className="flex items-center text-gray-600 hover:text-orange-500 transition-colors relative group">
-              <Clock className={`w-5 h-5 mr-1 ${activeOrderCount > 0 ? 'text-orange-500 animate-pulse' : ''}`} />
-              <span className="hidden sm:inline font-bold">My Orders</span>
-              {activeOrderCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-[8px] font-black rounded-full w-4 h-4 flex items-center justify-center ring-2 ring-white">
-                  {activeOrderCount}
-                </span>
-              )}
-            </Link>
+            <div className="flex items-center space-x-4">
+              <button 
+                onClick={() => {
+                  // We can't easily open the modal in Home.tsx from Navbar.tsx without a global state
+                  // But we can navigate to home and scroll to tracking section
+                  navigate('/');
+                  setTimeout(() => {
+                    const element = document.getElementById('tracking-section');
+                    if (element) element.scrollIntoView({ behavior: 'smooth' });
+                  }, 100);
+                }}
+                className="flex items-center text-gray-600 hover:text-orange-500 transition-colors"
+                title="Track Order"
+              >
+                <Search className="w-5 h-5 mr-1" />
+                <span className="hidden lg:inline font-bold">Track</span>
+              </button>
+
+              <Link to="/profile" className="flex items-center text-gray-600 hover:text-orange-500 transition-colors relative group">
+                <Clock className={`w-5 h-5 mr-1 ${activeOrderCount > 0 ? 'text-orange-500 animate-pulse' : ''}`} />
+                <span className="hidden sm:inline font-bold">My Orders</span>
+                {activeOrderCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-[8px] font-black rounded-full w-4 h-4 flex items-center justify-center ring-2 ring-white">
+                    {activeOrderCount}
+                  </span>
+                )}
+              </Link>
+            </div>
           )}
 
           {(user?.role === 'admin' || user?.role === 'customer-care') && (
