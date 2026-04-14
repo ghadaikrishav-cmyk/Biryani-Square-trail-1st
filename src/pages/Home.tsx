@@ -266,7 +266,7 @@ export default function Home({ user }: { user: UserProfile | null }) {
       </AnimatePresence>
 
       {/* Active Orders Tracking Section */}
-      {user && myOrders.length > 0 && (
+      {user && myOrders.some(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status)) && (
         <section id="tracking-section" className="space-y-6 scroll-mt-24">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-gray-900 flex items-center space-x-2">
@@ -577,7 +577,7 @@ export default function Home({ user }: { user: UserProfile | null }) {
                 </button>
                 <button 
                   onClick={() => {
-                    if (myOrders.length > 0) {
+                    if (myOrders.some(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status))) {
                       const element = document.getElementById('tracking-section');
                       if (element) element.scrollIntoView({ behavior: 'smooth' });
                     } else {
