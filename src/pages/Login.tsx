@@ -131,7 +131,12 @@ export default function Login() {
       navigate('/admin');
     } catch (error: any) {
       console.error('Admin Login Error:', error);
-      toast.error('Failed to login as admin');
+      const errorMessage = error.message || 'Unknown error';
+      if (errorMessage.includes('auth/unauthorized-domain')) {
+        toast.error('Domain not authorized in Firebase. Please add your website URL to Firebase Console > Auth > Settings > Authorized Domains.');
+      } else {
+        toast.error(`Failed to login as admin: ${errorMessage}`);
+      }
     } finally {
       setAdminLoading(false);
     }
