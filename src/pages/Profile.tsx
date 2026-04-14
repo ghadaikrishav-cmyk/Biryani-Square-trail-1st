@@ -65,6 +65,18 @@ export default function Profile({ user }: { user: UserProfile | null }) {
             </div>
           )}
         </div>
+        <div className="grid grid-cols-2 gap-4 w-full md:w-auto">
+          <div className="bg-orange-50 p-4 rounded-2xl text-center">
+            <p className="text-2xl font-black text-orange-600">{orders.length}</p>
+            <p className="text-[10px] font-bold text-orange-400 uppercase tracking-widest">Orders</p>
+          </div>
+          <div className="bg-green-50 p-4 rounded-2xl text-center">
+            <p className="text-2xl font-black text-green-600">
+              {formatPrice(orders.reduce((sum, o) => sum + o.totalAmount, 0)).replace('₹', '')}
+            </p>
+            <p className="text-[10px] font-bold text-green-400 uppercase tracking-widest">Spent (₹)</p>
+          </div>
+        </div>
       </section>
 
       {/* Order History */}

@@ -157,72 +157,85 @@ export default function Home({ user }: { user: UserProfile | null }) {
                       exit={{ height: 0, opacity: 0 }}
                       className="border-t border-gray-50 bg-gray-50/50 p-6"
                     >
-                      <div className="relative">
-                        {/* Timeline Line */}
-                        <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-gray-200" />
-                        
-                        <div className="space-y-8 relative">
+                      {/* Horizontal Tracking Path */}
+                      <div className="mb-8 px-4">
+                        <div className="flex items-center justify-between relative">
+                          {/* Background Line */}
+                          <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gray-100 rounded-full" />
+                          
                           {(order.deliveryType === 'delivery' ? [
-                            { status: 'pending', label: 'Order Placed', icon: Clock },
-                            { status: 'accepted', label: 'Order Accepted', icon: CheckCircle },
-                            { status: 'preparing', label: 'Food is being Prepared', icon: Clock },
-                            { status: 'out-for-delivery', label: 'Out for Delivery', icon: Truck },
-                            { status: 'delivered', label: 'Delivered', icon: CheckCircle }
+                            { status: 'pending', label: 'Pending' },
+                            { status: 'accepted', label: 'Accepted' },
+                            { status: 'preparing', label: 'Preparing' },
+                            { status: 'out-for-delivery', label: 'On Way' },
+                            { status: 'delivered', label: 'Delivered' }
                           ] : [
-                            { status: 'pending', label: 'Order Placed', icon: Clock },
-                            { status: 'accepted', label: 'Order Accepted', icon: CheckCircle },
-                            { status: 'preparing', label: 'Food is being Prepared', icon: Clock },
-                            { status: 'ready-for-pickup', label: 'Ready for Pickup', icon: CheckCircle },
-                            { status: 'picked-up', label: 'Picked Up', icon: CheckCircle }
-                          ]).map((step, idx) => {
-                            const historyItem = order.statusHistory?.find(h => h.status === step.status);
-                            const isCompleted = !!historyItem;
+                            { status: 'pending', label: 'Pending' },
+                            { status: 'accepted', label: 'Accepted' },
+                            { status: 'preparing', label: 'Preparing' },
+                            { status: 'ready-for-pickup', label: 'Ready' },
+                            { status: 'picked-up', label: 'Picked' }
+                          ]).map((step, idx, arr) => {
+                            const isCompleted = arr.findIndex(s => s.status === order.status) >= idx;
                             const isCurrent = order.status === step.status;
-
+                            
                             return (
-                              <div key={step.status} className="flex items-start space-x-6">
-                                <div className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center ${
-                                  isCompleted ? 'bg-orange-500 text-white' : 'bg-gray-200 text-gray-400'
+                              <div key={step.status} className="relative z-10 flex flex-col items-center">
+                                <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-500 ${
+                                  isCompleted ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' : 'bg-white text-gray-300 border-2 border-gray-100'
+                                } ${isCurrent ? 'ring-4 ring-orange-100 scale-110' : ''}`}>
+                                  {isCompleted ? (
+                                    <CheckCircle className="w-6 h-6" />
+                                  ) : (
+                                    <span className="text-sm font-bold">{idx + 1}</span>
+                                  )}
+                                </div>
+                                <span className={`text-[10px] mt-2 font-black uppercase tracking-tighter whitespace-nowrap ${
+                                  isCompleted ? 'text-orange-600' : 'text-gray-400'
                                 }`}>
-                                  <step.icon className="w-3.5 h-3.5" />
-                                </div>
-                                <div className="flex-1 -mt-1">
-                                  <p className={`text-sm font-bold ${isCompleted ? 'text-gray-900' : 'text-gray-400'}`}>
-                                    {step.label}
-                                  </p>
-                                  {historyItem && (
-                                    <p className="text-xs text-gray-500">
-                                      {new Date(historyItem.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                    </p>
-                                  )}
-                                  {isCurrent && step.status === 'out-for-delivery' && order.trackingLink && (
-                                    <div className="mt-2">
-                                      <a 
-                                        href={order.trackingLink}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-xs text-orange-500 font-bold flex items-center hover:underline"
-                                      >
-                                        <ExternalLink className="w-3 h-3 mr-1" />
-                                        Click here to track your delivery partner
-                                      </a>
-                                    </div>
-                                  )}
-                                  {isCurrent && step.status === 'ready-for-pickup' && (
-                                    <div className="mt-2 p-3 bg-indigo-50 rounded-xl border border-indigo-100">
-                                      <p className="text-xs font-bold text-indigo-900 mb-1 flex items-center">
-                                        <MapPin className="w-3 h-3 mr-1" />
-                                        Pickup Address:
-                                      </p>
-                                      <p className="text-xs text-indigo-700">
-                                        J2/504 Inside The Meadows Society, Shantigram, Ahmedabad, 382421
-                                      </p>
-                                    </div>
-                                  )}
-                                </div>
+                                  {step.label}
+                                </span>
                               </div>
                             );
                           })}
+
+                          {/* Progress Fill Line */}
+                          <div 
+                            className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-orange-500 rounded-full transition-all duration-1000"
+                            style={{ 
+                              width: `${(Math.max(0, (order.deliveryType === 'delivery' ? 
+                                ['pending', 'accepted', 'preparing', 'out-for-delivery', 'delivered'] : 
+                                ['pending', 'accepted', 'preparing', 'ready-for-pickup', 'picked-up']
+                              ).indexOf(order.status))) / 4 * 100}%` 
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="relative">
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-gray-500">Order Items</span>
+                            <span className="font-bold text-gray-900">{order.items.length} Items</span>
+                          </div>
+                          <div className="space-y-2">
+                            {order.items.map((item, i) => (
+                              <div key={i} className="flex justify-between text-xs">
+                                <span className="text-gray-600">{item.name} x{item.quantity}</span>
+                                <span className="font-medium">{formatPrice(item.price * item.quantity)}</span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
+                            <div>
+                              <p className="text-[10px] text-gray-400 uppercase font-bold">Delivery Address</p>
+                              <p className="text-xs text-gray-600 mt-1">{order.address}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[10px] text-gray-400 uppercase font-bold">Total Paid</p>
+                              <p className="text-sm font-black text-orange-500">{formatPrice(order.totalAmount)}</p>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </motion.div>
