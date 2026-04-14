@@ -118,6 +118,36 @@ export default function Profile({ user }: { user: UserProfile | null }) {
                   </div>
                 </div>
 
+                {/* Tracking Timeline */}
+                <div className="py-4 border-t border-gray-50 flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-hide">
+                  {['pending', 'accepted', 'preparing', order.deliveryType === 'delivery' ? 'out-for-delivery' : 'ready-for-pickup', order.deliveryType === 'delivery' ? 'delivered' : 'picked-up'].map((status, idx, arr) => {
+                    const isCompleted = arr.indexOf(order.status) >= idx && order.status !== 'cancelled';
+                    const isCurrent = order.status === status;
+                    
+                    return (
+                      <React.Fragment key={status}>
+                        <div className="flex flex-col items-center min-w-[70px]">
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[8px] ${
+                            isCompleted ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-400'
+                          } ${isCurrent ? 'ring-4 ring-orange-100 animate-pulse' : ''}`}>
+                            {isCompleted ? '✓' : idx + 1}
+                          </div>
+                          <span className={`text-[8px] mt-1 font-bold whitespace-nowrap capitalize ${
+                            isCompleted ? 'text-orange-500' : 'text-gray-400'
+                          }`}>
+                            {status.replace(/-/g, ' ')}
+                          </span>
+                        </div>
+                        {idx < arr.length - 1 && (
+                          <div className={`h-[1px] w-6 min-w-[15px] -mt-4 ${
+                            arr.indexOf(order.status) > idx ? 'bg-orange-500' : 'bg-gray-100'
+                          }`} />
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+
                 <div className="pt-4 border-t border-gray-50 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center text-sm text-gray-500">
                     <MapPin className="w-4 h-4 mr-2 text-gray-400" />

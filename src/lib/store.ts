@@ -548,7 +548,10 @@ export const store = {
   },
   subscribeOrders: (callback: (orders: Order[]) => void) => {
     return onSnapshot(collection(db, 'orders'), (snapshot) => {
-      callback(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Order)));
+      const orders = snapshot.docs
+        .map(doc => ({ ...doc.data(), id: doc.id } as Order))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      callback(orders);
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, 'orders');
     });
@@ -566,9 +569,29 @@ export const store = {
   },
   updateOrderStatus: async (orderId: string, status: Order['status'], trackingLink?: string) => {
     try {
-      const data: any = { status };
+      const orderRef = doc(db, 'orders', orderId);
+      const orderDoc = await getDoc(orderRef);
+      
+      if (!orderDoc.exists()) throw new Error('Order not found');
+      
+      const orderData = orderDoc.data() as Order;
+      const statusHistory = orderData.statusHistory || [];
+      
+      // Don't add duplicate status if it's already the same
+      if (orderData.status !== status) {
+        statusHistory.push({
+          status,
+          timestamp: new Date().toISOString()
+        });
+      }
+
+      const data: any = { 
+        status,
+        statusHistory
+      };
       if (trackingLink) data.trackingLink = trackingLink;
-      await updateDoc(doc(db, 'orders', orderId), data);
+      
+      await updateDoc(orderRef, data);
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, 'orders');
     }

@@ -702,7 +702,22 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
               </div>
             ) : (
               <div className="space-y-6">
-                <div className="flex justify-end">
+                <div className="flex justify-end space-x-4">
+                  <button
+                    onClick={() => {
+                      const toastId = toast.loading('Refreshing orders...');
+                      store.getOrders().then(newOrders => {
+                        setOrders(newOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+                        toast.success('Orders refreshed', { id: toastId });
+                      }).catch(() => {
+                        toast.error('Failed to refresh orders', { id: toastId });
+                      });
+                    }}
+                    className="bg-white hover:bg-gray-50 text-gray-600 px-6 py-3 rounded-xl font-bold transition-all flex items-center space-x-2 border border-gray-200 shadow-sm"
+                  >
+                    <Clock className="w-5 h-5" />
+                    <span>Refresh Orders</span>
+                  </button>
                   <button
                     onClick={exportToExcel}
                     className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl font-bold transition-all flex items-center space-x-2 shadow-lg shadow-green-100"
@@ -744,6 +759,36 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                         >
                           <span className="mr-1">💬</span> WhatsApp: {order.customerPhone}
                         </a>
+                      </div>
+
+                      {/* Tracking Timeline */}
+                      <div className="pt-4 flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-hide">
+                        {['pending', 'accepted', 'preparing', order.deliveryType === 'delivery' ? 'out-for-delivery' : 'ready-for-pickup', order.deliveryType === 'delivery' ? 'delivered' : 'picked-up'].map((status, idx, arr) => {
+                          const isCompleted = arr.indexOf(order.status) >= idx && order.status !== 'cancelled';
+                          const isCurrent = order.status === status;
+                          
+                          return (
+                            <React.Fragment key={status}>
+                              <div className="flex flex-col items-center min-w-[80px]">
+                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] ${
+                                  isCompleted ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-400'
+                                } ${isCurrent ? 'ring-4 ring-orange-100 animate-pulse' : ''}`}>
+                                  {isCompleted ? '✓' : idx + 1}
+                                </div>
+                                <span className={`text-[10px] mt-1 font-bold whitespace-nowrap capitalize ${
+                                  isCompleted ? 'text-orange-500' : 'text-gray-400'
+                                }`}>
+                                  {status.replace(/-/g, ' ')}
+                                </span>
+                              </div>
+                              {idx < arr.length - 1 && (
+                                <div className={`h-[2px] w-8 min-w-[20px] -mt-4 ${
+                                  arr.indexOf(order.status) > idx ? 'bg-orange-500' : 'bg-gray-100'
+                                }`} />
+                              )}
+                            </React.Fragment>
+                          );
+                        })}
                       </div>
                     </div>
 
