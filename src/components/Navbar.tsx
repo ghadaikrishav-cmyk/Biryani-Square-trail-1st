@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, User, LogOut, ShieldCheck } from 'lucide-react';
+import { ShoppingCart, User, LogOut, ShieldCheck, UserCircle } from 'lucide-react';
 import { UserProfile, ContactInfo } from '../types';
 import { useCart } from '../lib/CartContext';
 import { useState, useEffect } from 'react';
@@ -82,16 +82,17 @@ export default function Navbar({ user }: { user: UserProfile | null }) {
 
           {user ? (
             <div className="flex items-center space-x-4">
-              <Link to="/profile" className="hidden sm:flex flex-col items-end hover:text-orange-500 transition-colors">
-                <span className="text-sm font-medium text-gray-900">{user.displayName}</span>
-                <span className="text-xs text-gray-500 capitalize">{user.role}</span>
+              <Link to="/profile" className="hidden sm:flex flex-col items-end hover:text-orange-500 transition-colors group/profile">
+                <span className="text-sm font-bold text-gray-900 group-hover/profile:text-orange-500">{user.displayName}</span>
+                <span className="text-[10px] font-black text-orange-500 uppercase tracking-widest">{user.role}</span>
               </Link>
-              <Link to="/profile" className="sm:hidden p-2 text-gray-600 hover:text-orange-500 transition-colors">
-                <User className="w-6 h-6" />
+              <Link to="/profile" className="p-2 text-orange-500 hover:bg-orange-50 rounded-xl transition-all border border-orange-100 shadow-sm">
+                <UserCircle className="w-6 h-6" />
               </Link>
               <button 
                 onClick={handleLogout}
-                className="p-2 text-gray-600 hover:text-red-500 transition-colors"
+                className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                title="Logout"
               >
                 <LogOut className="w-6 h-6" />
               </button>
@@ -99,10 +100,10 @@ export default function Navbar({ user }: { user: UserProfile | null }) {
           ) : (
             <Link 
               to="/login" 
-              className="flex items-center space-x-1 text-gray-600 hover:text-orange-500 transition-colors"
+              className="flex items-center space-x-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-xl transition-all shadow-lg shadow-orange-100"
             >
-              <User className="w-6 h-6" />
-              <span className="hidden sm:inline font-medium">Login</span>
+              <User className="w-5 h-5" />
+              <span className="font-bold text-sm">Login</span>
             </Link>
           )}
         </div>

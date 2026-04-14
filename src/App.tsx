@@ -21,11 +21,32 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-        if (userDoc.exists()) {
-          setUser(userDoc.data() as UserProfile);
-        } else {
-          setUser(null);
+        try {
+          const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+          if (userDoc.exists()) {
+            setUser(userDoc.data() as UserProfile);
+          } else {
+            // If document doesn't exist, create a temporary profile from Firebase Auth data
+            const isOwner = firebaseUser.email === 'ghadaikrishav@gmail.com';
+            const tempProfile: UserProfile = {
+              uid: firebaseUser.uid,
+              email: firebaseUser.email || '',
+              displayName: firebaseUser.displayName || 'User',
+              role: isOwner ? 'admin' : 'customer',
+              createdAt: new Date().toISOString()
+            };
+            setUser(tempProfile);
+          }
+        } catch (error) {
+          console.error("Error fetching user doc:", error);
+          // Fallback to basic info if Firestore fails
+          setUser({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email || '',
+            displayName: firebaseUser.displayName || 'User',
+            role: firebaseUser.email === 'ghadaikrishav@gmail.com' ? 'admin' : 'customer',
+            createdAt: new Date().toISOString()
+          });
         }
       } else {
         setUser(null);
