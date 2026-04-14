@@ -13,6 +13,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Profile from './pages/Profile';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import NotificationManager from './components/NotificationManager';
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -81,6 +82,7 @@ export default function App() {
   return (
     <Router>
       <div className="min-h-screen bg-gray-50">
+        <NotificationManager user={user} />
         <Navbar user={user} />
         <main className="container mx-auto px-4 py-8">
           <Routes>

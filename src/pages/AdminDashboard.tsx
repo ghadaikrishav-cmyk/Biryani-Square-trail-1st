@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { store, INITIAL_MENU, INITIAL_SLIDES, INITIAL_CATEGORIES } from '../lib/store';
 import { Category, ContactInfo, DeliverySettings, HeroSlide, MenuItem, Order, UserProfile, Coupon } from '../types';
 import { toast } from 'sonner';
-import { Plus, Trash2, Edit3, Package, ClipboardList, CheckCircle, Clock, XCircle, Truck, Image as ImageIcon, Users, BarChart3, TrendingUp, Calendar, Settings, MapPin, Phone, Mail, UtensilsCrossed, Wand2, GripVertical } from 'lucide-react';
+import { Plus, Trash2, Edit3, Package, ClipboardList, CheckCircle, Clock, XCircle, Truck, Image as ImageIcon, Users, BarChart3, TrendingUp, Calendar, Settings, MapPin, Phone, Mail, UtensilsCrossed, Wand2, GripVertical, Bell } from 'lucide-react';
 import { formatPrice, compressImage } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import * as XLSX from 'xlsx';
 import { generateItemImage } from '../services/geminiService';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
+import { playSound } from '../lib/notifications';
 
 export default function AdminDashboard({ user }: { user: UserProfile | null }) {
   const [activeTab, setActiveTab] = useState<'inventory' | 'orders' | 'slides' | 'customers' | 'stats' | 'settings' | 'categories'>('orders');
@@ -48,6 +49,8 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryParentId, setNewCategoryParentId] = useState<string>('');
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const prevOrderIds = useRef<Set<string>>(new Set());
+  const isFirstLoad = useRef(true);
   const [editingSlide, setEditingSlide] = useState<HeroSlide | null>(null);
 
   // Form state for new item
@@ -70,7 +73,34 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
 
   useEffect(() => {
     const unsubscribeMenu = store.subscribeMenu(setMenuItems);
-    const unsubscribeOrders = store.subscribeOrders(setOrders);
+    const unsubscribeOrders = store.subscribeOrders((newOrders) => {
+      setOrders(newOrders);
+      
+      // Check for new orders
+      const currentIds = new Set(newOrders.map(o => o.id));
+      
+      if (!isFirstLoad.current) {
+        const newOrderIds = [...currentIds].filter(id => !prevOrderIds.current.has(id));
+        if (newOrderIds.length > 0) {
+          playSound('NEW_ORDER');
+          newOrderIds.forEach(id => {
+            const order = newOrders.find(o => o.id === id);
+            toast.success(`New Order Received! #${id.slice(-6)}`, {
+              description: `From ${order?.customerName || 'Customer'}`,
+              icon: <Bell className="w-4 h-4 text-orange-500" />,
+              duration: 10000,
+              action: {
+                label: 'View Orders',
+                onClick: () => setActiveTab('orders')
+              }
+            });
+          });
+        }
+      }
+      
+      prevOrderIds.current = currentIds;
+      isFirstLoad.current = false;
+    });
     const unsubscribeSlides = store.subscribeHeroSlides(setHeroSlides);
     const unsubscribeCategories = store.subscribeCategories((cats) => {
       setCategories(cats);
