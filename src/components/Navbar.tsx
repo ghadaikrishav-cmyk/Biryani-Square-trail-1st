@@ -12,7 +12,7 @@ import { Order } from '../types';
 
 export default function Navbar({ user }: { user: UserProfile | null }) {
   const navigate = useNavigate();
-  const { items, isCartOpen, setIsCartOpen } = useCart();
+  const { items, isCartOpen, setIsCartOpen, setIsSearchModalOpen } = useCart();
   const [contactInfo, setContactInfo] = useState<ContactInfo | null>(null);
   const [activeOrderCount, setActiveOrderCount] = useState(0);
 
@@ -76,12 +76,15 @@ export default function Navbar({ user }: { user: UserProfile | null }) {
             <div className="flex items-center space-x-4">
               <button 
                 onClick={() => {
-                  // We can't easily open the modal in Home.tsx from Navbar.tsx without a global state
-                  // But we can navigate to home and scroll to tracking section
                   navigate('/');
+                  // Give a small delay for navigation to complete if not on home page
                   setTimeout(() => {
-                    const element = document.getElementById('tracking-section');
-                    if (element) element.scrollIntoView({ behavior: 'smooth' });
+                    const trackingSection = document.getElementById('tracking-section');
+                    if (trackingSection) {
+                      trackingSection.scrollIntoView({ behavior: 'smooth' });
+                    } else {
+                      setIsSearchModalOpen(true);
+                    }
                   }, 100);
                 }}
                 className="flex items-center text-gray-600 hover:text-orange-500 transition-colors"

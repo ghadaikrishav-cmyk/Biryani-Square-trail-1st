@@ -439,7 +439,9 @@ export const store = {
         .sort((a, b) => (a.order || 0) - (b.order || 0));
       callback(items);
     }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'menu_items');
+      console.error('Firestore Subscription Error (Menu):', error);
+      callback([]);
+      try { handleFirestoreError(error, OperationType.LIST, 'menu_items'); } catch (e) {}
     });
   },
   saveMenuItem: async (item: MenuItem) => {
@@ -553,7 +555,9 @@ export const store = {
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       callback(orders);
     }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'orders');
+      console.error('Firestore Subscription Error (All Orders):', error);
+      callback([]);
+      try { handleFirestoreError(error, OperationType.LIST, 'orders'); } catch (e) {}
     });
   },
   subscribeUserOrders: (userId: string, callback: (orders: Order[]) => void) => {
@@ -564,7 +568,15 @@ export const store = {
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       callback(orders);
     }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, `orders (user: ${userId})`);
+      console.error('Firestore Subscription Error (User Orders):', error);
+      // Call back with empty array so loading states can resolve
+      callback([]);
+      // Still log the detailed error for debugging
+      try {
+        handleFirestoreError(error, OperationType.LIST, `orders (user: ${userId})`);
+      } catch (e) {
+        // Ignore the thrown error from handleFirestoreError as we've already handled it for the UI
+      }
     });
   },
   saveOrder: async (order: Omit<Order, 'id'>) => {

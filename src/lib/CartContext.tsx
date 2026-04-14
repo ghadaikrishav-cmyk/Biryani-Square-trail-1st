@@ -10,6 +10,8 @@ interface CartContextType {
   total: number;
   isCartOpen: boolean;
   setIsCartOpen: (isOpen: boolean) => void;
+  isSearchModalOpen: boolean;
+  setIsSearchModalOpen: (isOpen: boolean) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -17,6 +19,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
   const addToCart = (item: MenuItem) => {
     setItems((prev) => {
@@ -59,7 +62,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clearCart, 
       total,
       isCartOpen,
-      setIsCartOpen
+      setIsCartOpen,
+      isSearchModalOpen,
+      setIsSearchModalOpen
     }}>
       {children}
     </CartContext.Provider>

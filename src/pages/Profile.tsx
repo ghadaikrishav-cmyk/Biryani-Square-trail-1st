@@ -16,19 +16,24 @@ export default function Profile({ user }: { user: UserProfile | null }) {
   useEffect(() => {
     if (user) {
       setLoading(true);
-      const unsubscribeOrders = store.subscribeUserOrders(user.uid, (userOrders) => {
-        setOrders(userOrders);
-        setLoading(false);
-      });
-      
-      const unsubscribeContact = store.subscribeContactInfo((contact) => {
-        setContactInfo(contact);
-      });
+      try {
+        const unsubscribeOrders = store.subscribeUserOrders(user.uid, (userOrders) => {
+          setOrders(userOrders);
+          setLoading(false);
+        });
+        
+        const unsubscribeContact = store.subscribeContactInfo((contact) => {
+          setContactInfo(contact);
+        });
 
-      return () => {
-        unsubscribeOrders();
-        unsubscribeContact();
-      };
+        return () => {
+          unsubscribeOrders();
+          unsubscribeContact();
+        };
+      } catch (error) {
+        console.error("Subscription error:", error);
+        setLoading(false);
+      }
     } else {
       setLoading(false);
     }

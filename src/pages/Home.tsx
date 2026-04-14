@@ -12,7 +12,7 @@ import { useCart } from '../lib/CartContext';
 
 export default function Home({ user }: { user: UserProfile | null }) {
   const navigate = useNavigate();
-  const { isCartOpen: isCartGlobalOpen } = useCart();
+  const { isCartOpen: isCartGlobalOpen, isSearchModalOpen, setIsSearchModalOpen } = useCart();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -266,7 +266,7 @@ export default function Home({ user }: { user: UserProfile | null }) {
       </AnimatePresence>
 
       {/* Active Orders Tracking Section */}
-      {user && (
+      {user && myOrders.length > 0 && (
         <section id="tracking-section" className="space-y-6 scroll-mt-24">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-gray-900 flex items-center space-x-2">
@@ -577,8 +577,12 @@ export default function Home({ user }: { user: UserProfile | null }) {
                 </button>
                 <button 
                   onClick={() => {
-                    const element = document.getElementById('tracking-section');
-                    if (element) element.scrollIntoView({ behavior: 'smooth' });
+                    if (myOrders.length > 0) {
+                      const element = document.getElementById('tracking-section');
+                      if (element) element.scrollIntoView({ behavior: 'smooth' });
+                    } else {
+                      setIsSearchModalOpen(true);
+                    }
                   }}
                   className="bg-white/20 hover:bg-white/30 backdrop-blur-md text-white border border-white/30 px-8 py-3 rounded-2xl font-bold transition-all flex items-center space-x-2"
                 >
@@ -801,6 +805,67 @@ export default function Home({ user }: { user: UserProfile | null }) {
                 </div>
               </div>
             </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Track Order Search Modal */}
+        <AnimatePresence>
+          {isSearchModalOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsSearchModalOpen(false)}
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              />
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                className="relative bg-white w-full max-w-md rounded-[32px] overflow-hidden shadow-2xl"
+              >
+                <div className="p-8">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-xl font-bold text-gray-900">Track Your Order</h3>
+                    <button 
+                      onClick={() => setIsSearchModalOpen(false)}
+                      className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                    >
+                      <XCircle className="w-6 h-6 text-gray-400" />
+                    </button>
+                  </div>
+                  
+                  <p className="text-sm text-gray-500 mb-6">
+                    Enter your Order ID to see the live status of your meal.
+                  </p>
+
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    handleTrackOrder();
+                    setIsSearchModalOpen(false);
+                  }} className="space-y-4">
+                    <div className="relative">
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input 
+                        type="text" 
+                        placeholder="Order ID (e.g. #123456)" 
+                        className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:border-orange-500 transition-all font-medium"
+                        value={trackOrderId}
+                        onChange={(e) => setTrackOrderId(e.target.value)}
+                        autoFocus
+                      />
+                    </div>
+                    <button 
+                      type="submit"
+                      className="w-full bg-orange-500 text-white py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-lg shadow-orange-100"
+                    >
+                      Track Now
+                    </button>
+                  </form>
+                </div>
+              </motion.div>
+            </div>
           )}
         </AnimatePresence>
 
