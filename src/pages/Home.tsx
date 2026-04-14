@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { store } from '../lib/store';
 import { Category, HeroSlide, MenuItem, UserProfile, Order } from '../types';
 import MenuItemCard from '../components/MenuItemCard';
-import { Search, Filter, Clock, CheckCircle, Truck, ExternalLink, ChevronDown, ChevronUp, MapPin, UtensilsCrossed, XCircle } from 'lucide-react';
+import { Search, Filter, Clock, CheckCircle, Truck, ExternalLink, ChevronDown, ChevronUp, MapPin, UtensilsCrossed, XCircle, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatPrice } from '../lib/utils';
 
 export default function Home({ user }: { user: UserProfile | null }) {
+  const navigate = useNavigate();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -97,153 +99,195 @@ export default function Home({ user }: { user: UserProfile | null }) {
   return (
     <div className="space-y-12">
       {/* Active Orders Tracking Section */}
-      {user && myOrders.length > 0 && (
+      {user && (
         <section className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-gray-900 flex items-center space-x-2">
               <Clock className="w-6 h-6 text-orange-500" />
-              <span>Track Your Orders</span>
+              <span>{myOrders.some(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status)) ? 'Track Your Orders' : 'Your Orders'}</span>
             </h2>
+            {myOrders.length > 0 && (
+              <button 
+                onClick={() => navigate('/profile')}
+                className="text-sm font-bold text-orange-500 hover:underline flex items-center"
+              >
+                View History <ChevronRight className="w-4 h-4 ml-1" />
+              </button>
+            )}
           </div>
-          <div className="grid gap-4">
-            {myOrders.filter(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status)).map((order) => (
-              <div key={order.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div 
-                  className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
-                  onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
-                >
-                  <div className="flex items-center space-x-4">
-                    <div className={`p-3 rounded-xl ${
-                      order.status === 'pending' ? 'bg-orange-100 text-orange-600' :
-                      order.status === 'accepted' ? 'bg-green-100 text-green-600' :
-                      order.status === 'preparing' ? 'bg-blue-100 text-blue-600' :
-                      order.status === 'ready-for-pickup' ? 'bg-indigo-100 text-indigo-600' :
-                      'bg-purple-100 text-purple-600'
-                    }`}>
-                      {order.status === 'pending' && <Clock className="w-6 h-6" />}
-                      {order.status === 'accepted' && <CheckCircle className="w-6 h-6" />}
-                      {order.status === 'preparing' && <Clock className="w-6 h-6" />}
-                      {order.status === 'ready-for-pickup' && <CheckCircle className="w-6 h-6" />}
-                      {order.status === 'out-for-delivery' && <Truck className="w-6 h-6" />}
-                      {order.status === 'picked-up' && <CheckCircle className="w-6 h-6" />}
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-900 capitalize">Order {order.status.replace(/-/g, ' ')}</p>
-                      <p className="text-xs text-gray-500">#{order.id.slice(-6)} • {order.items.length} items • {formatPrice(order.totalAmount)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center space-x-4">
-                    {order.trackingLink && order.status === 'out-for-delivery' && (
-                      <a 
-                        href={order.trackingLink} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="bg-orange-500 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center space-x-2 hover:bg-orange-600 transition-all"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span>Track Delivery</span>
-                      </a>
-                    )}
-                    {expandedOrder === order.id ? <ChevronUp className="w-5 h-5 text-gray-400" /> : <ChevronDown className="w-5 h-5 text-gray-400" />}
-                  </div>
+          
+          {myOrders.length === 0 ? (
+            <div className="bg-white p-8 rounded-3xl text-center border border-dashed border-gray-200">
+              <p className="text-gray-500">You haven't placed any orders yet.</p>
+              <button 
+                onClick={() => {
+                  const element = document.getElementById('menu-grid');
+                  if (element) element.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="mt-4 text-orange-500 font-bold hover:underline"
+              >
+                Order something delicious!
+              </button>
+            </div>
+          ) : myOrders.filter(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status)).length === 0 ? (
+            <div className="bg-white p-8 rounded-3xl flex items-center justify-between border border-gray-100 shadow-sm">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 bg-green-50 text-green-600 rounded-xl">
+                  <CheckCircle className="w-6 h-6" />
                 </div>
-
-                <AnimatePresence>
-                  {expandedOrder === order.id && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="border-t border-gray-50 bg-gray-50/50 p-6"
-                    >
-                      {/* Horizontal Tracking Path */}
-                      <div className="mb-8 px-4">
-                        <div className="flex items-center justify-between relative">
-                          {/* Background Line */}
-                          <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gray-100 rounded-full" />
-                          
-                          {(order.deliveryType === 'delivery' ? [
-                            { status: 'pending', label: 'Pending' },
-                            { status: 'accepted', label: 'Accepted' },
-                            { status: 'preparing', label: 'Preparing' },
-                            { status: 'out-for-delivery', label: 'On Way' },
-                            { status: 'delivered', label: 'Delivered' }
-                          ] : [
-                            { status: 'pending', label: 'Pending' },
-                            { status: 'accepted', label: 'Accepted' },
-                            { status: 'preparing', label: 'Preparing' },
-                            { status: 'ready-for-pickup', label: 'Ready' },
-                            { status: 'picked-up', label: 'Picked' }
-                          ]).map((step, idx, arr) => {
-                            const isCompleted = arr.findIndex(s => s.status === order.status) >= idx;
-                            const isCurrent = order.status === step.status;
-                            
-                            return (
-                              <div key={step.status} className="relative z-10 flex flex-col items-center">
-                                <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-500 ${
-                                  isCompleted ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' : 'bg-white text-gray-300 border-2 border-gray-100'
-                                } ${isCurrent ? 'ring-4 ring-orange-100 scale-110' : ''}`}>
-                                  {isCompleted ? (
-                                    <CheckCircle className="w-6 h-6" />
-                                  ) : (
-                                    <span className="text-sm font-bold">{idx + 1}</span>
-                                  )}
-                                </div>
-                                <span className={`text-[10px] mt-2 font-black uppercase tracking-tighter whitespace-nowrap ${
-                                  isCompleted ? 'text-orange-600' : 'text-gray-400'
-                                }`}>
-                                  {step.label}
-                                </span>
-                              </div>
-                            );
-                          })}
-
-                          {/* Progress Fill Line */}
-                          <div 
-                            className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-orange-500 rounded-full transition-all duration-1000"
-                            style={{ 
-                              width: `${(Math.max(0, (order.deliveryType === 'delivery' ? 
-                                ['pending', 'accepted', 'preparing', 'out-for-delivery', 'delivered'] : 
-                                ['pending', 'accepted', 'preparing', 'ready-for-pickup', 'picked-up']
-                              ).indexOf(order.status))) / 4 * 100}%` 
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="relative">
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-gray-500">Order Items</span>
-                            <span className="font-bold text-gray-900">{order.items.length} Items</span>
-                          </div>
-                          <div className="space-y-2">
-                            {order.items.map((item, i) => (
-                              <div key={i} className="flex justify-between text-xs">
-                                <span className="text-gray-600">{item.name} x{item.quantity}</span>
-                                <span className="font-medium">{formatPrice(item.price * item.quantity)}</span>
-                              </div>
-                            ))}
-                          </div>
-                          <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
-                            <div>
-                              <p className="text-[10px] text-gray-400 uppercase font-bold">Delivery Address</p>
-                              <p className="text-xs text-gray-600 mt-1">{order.address}</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-[10px] text-gray-400 uppercase font-bold">Total Paid</p>
-                              <p className="text-sm font-black text-orange-500">{formatPrice(order.totalAmount)}</p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">No active orders</p>
+                  <p className="text-xs text-gray-500">Your last order was delivered successfully.</p>
+                </div>
               </div>
-            ))}
-          </div>
+              <button 
+                onClick={() => navigate('/profile')}
+                className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-xs font-bold transition-all"
+              >
+                View All Orders
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              {myOrders.filter(o => !['delivered', 'cancelled', 'picked-up'].includes(o.status)).map((order) => (
+                <div key={order.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                  <div 
+                    className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
+                    onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
+                  >
+                    <div className="flex items-center space-x-4">
+                      <div className={`p-3 rounded-xl ${
+                        order.status === 'pending' ? 'bg-orange-100 text-orange-600' :
+                        order.status === 'accepted' ? 'bg-green-100 text-green-600' :
+                        order.status === 'preparing' ? 'bg-blue-100 text-blue-600' :
+                        order.status === 'ready-for-pickup' ? 'bg-indigo-100 text-indigo-600' :
+                        'bg-purple-100 text-purple-600'
+                      }`}>
+                        {order.status === 'pending' && <Clock className="w-6 h-6" />}
+                        {order.status === 'accepted' && <CheckCircle className="w-6 h-6" />}
+                        {order.status === 'preparing' && <Clock className="w-6 h-6" />}
+                        {order.status === 'ready-for-pickup' && <CheckCircle className="w-6 h-6" />}
+                        {order.status === 'out-for-delivery' && <Truck className="w-6 h-6" />}
+                        {order.status === 'picked-up' && <CheckCircle className="w-6 h-6" />}
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-gray-900 capitalize">Order {order.status.replace(/-/g, ' ')}</p>
+                        <p className="text-xs text-gray-500">#{order.id.slice(-6)} • {order.items.length} items • {formatPrice(order.totalAmount)}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-4">
+                      {order.trackingLink && order.status === 'out-for-delivery' && (
+                        <a 
+                          href={order.trackingLink} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="bg-orange-500 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center space-x-2 hover:bg-orange-600 transition-all"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          <span>Track Delivery</span>
+                        </a>
+                      )}
+                      {expandedOrder === order.id ? <ChevronUp className="w-5 h-5 text-gray-400" /> : <ChevronDown className="w-5 h-5 text-gray-400" />}
+                    </div>
+                  </div>
+
+                  <AnimatePresence>
+                    {expandedOrder === order.id && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="border-t border-gray-50 bg-gray-50/50 p-6"
+                      >
+                        {/* Horizontal Tracking Path */}
+                        <div className="mb-8 px-4">
+                          <div className="flex items-center justify-between relative">
+                            {/* Background Line */}
+                            <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gray-100 rounded-full" />
+                            
+                            {(order.deliveryType === 'delivery' ? [
+                              { status: 'pending', label: 'Pending' },
+                              { status: 'accepted', label: 'Accepted' },
+                              { status: 'preparing', label: 'Preparing' },
+                              { status: 'out-for-delivery', label: 'On Way' },
+                              { status: 'delivered', label: 'Delivered' }
+                            ] : [
+                              { status: 'pending', label: 'Pending' },
+                              { status: 'accepted', label: 'Accepted' },
+                              { status: 'preparing', label: 'Preparing' },
+                              { status: 'ready-for-pickup', label: 'Ready' },
+                              { status: 'picked-up', label: 'Picked' }
+                            ]).map((step, idx, arr) => {
+                              const isCompleted = arr.findIndex(s => s.status === order.status) >= idx;
+                              const isCurrent = order.status === step.status;
+                              
+                              return (
+                                <div key={step.status} className="relative z-10 flex flex-col items-center">
+                                  <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-500 ${
+                                    isCompleted ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' : 'bg-white text-gray-300 border-2 border-gray-100'
+                                  } ${isCurrent ? 'ring-4 ring-orange-100 scale-110' : ''}`}>
+                                    {isCompleted ? (
+                                      <CheckCircle className="w-6 h-6" />
+                                    ) : (
+                                      <span className="text-sm font-bold">{idx + 1}</span>
+                                    )}
+                                  </div>
+                                  <span className={`text-[10px] mt-2 font-black uppercase tracking-tighter whitespace-nowrap ${
+                                    isCompleted ? 'text-orange-600' : 'text-gray-400'
+                                  }`}>
+                                    {step.label}
+                                  </span>
+                                </div>
+                              );
+                            })}
+
+                            {/* Progress Fill Line */}
+                            <div 
+                              className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-orange-500 rounded-full transition-all duration-1000"
+                              style={{ 
+                                width: `${(Math.max(0, (order.deliveryType === 'delivery' ? 
+                                  ['pending', 'accepted', 'preparing', 'out-for-delivery', 'delivered'] : 
+                                  ['pending', 'accepted', 'preparing', 'ready-for-pickup', 'picked-up']
+                                ).indexOf(order.status))) / 4 * 100}%` 
+                              }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="relative">
+                          <div className="space-y-4">
+                            <div className="flex items-center justify-between text-sm">
+                              <span className="text-gray-500">Order Items</span>
+                              <span className="font-bold text-gray-900">{order.items.length} Items</span>
+                            </div>
+                            <div className="space-y-2">
+                              {order.items.map((item, i) => (
+                                <div key={i} className="flex justify-between text-xs">
+                                  <span className="text-gray-600">{item.name} x{item.quantity}</span>
+                                  <span className="font-medium">{formatPrice(item.price * item.quantity)}</span>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
+                              <div>
+                                <p className="text-[10px] text-gray-400 uppercase font-bold">Delivery Address</p>
+                                <p className="text-xs text-gray-600 mt-1">{order.address}</p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-[10px] text-gray-400 uppercase font-bold">Total Paid</p>
+                                <p className="text-sm font-black text-orange-500">{formatPrice(order.totalAmount)}</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 

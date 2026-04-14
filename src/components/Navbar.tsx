@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, User, LogOut, ShieldCheck, UserCircle } from 'lucide-react';
+import { ShoppingCart, User, LogOut, ShieldCheck, UserCircle, Clock } from 'lucide-react';
 import { UserProfile, ContactInfo } from '../types';
 import { useCart } from '../lib/CartContext';
 import { useState, useEffect } from 'react';
@@ -8,16 +8,29 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { store } from '../lib/store';
 import { toast } from 'sonner';
+import { Order } from '../types';
 
 export default function Navbar({ user }: { user: UserProfile | null }) {
   const navigate = useNavigate();
   const { items } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [contactInfo, setContactInfo] = useState<ContactInfo | null>(null);
+  const [activeOrderCount, setActiveOrderCount] = useState(0);
 
   useEffect(() => {
     store.getContact().then(setContactInfo);
-  }, []);
+    
+    if (user) {
+      const unsubscribe = store.subscribeOrders((orders) => {
+        const active = orders.filter(o => 
+          o.customerId === user.uid && 
+          !['delivered', 'cancelled', 'picked-up'].includes(o.status)
+        );
+        setActiveOrderCount(active.length);
+      });
+      return () => unsubscribe();
+    }
+  }, [user]);
 
   const handleLogout = async () => {
     try {
@@ -61,6 +74,18 @@ export default function Navbar({ user }: { user: UserProfile | null }) {
         </Link>
 
         <div className="flex items-center space-x-6">
+          {user && (
+            <Link to="/profile" className="flex items-center text-gray-600 hover:text-orange-500 transition-colors relative group">
+              <Clock className={`w-5 h-5 mr-1 ${activeOrderCount > 0 ? 'text-orange-500 animate-pulse' : ''}`} />
+              <span className="hidden sm:inline font-bold">My Orders</span>
+              {activeOrderCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-[8px] font-black rounded-full w-4 h-4 flex items-center justify-center ring-2 ring-white">
+                  {activeOrderCount}
+                </span>
+              )}
+            </Link>
+          )}
+
           {(user?.role === 'admin' || user?.role === 'customer-care') && (
             <Link to="/admin" className="flex items-center text-gray-600 hover:text-orange-500 transition-colors">
               <ShieldCheck className="w-5 h-5 mr-1" />
