@@ -16,9 +16,8 @@ export default function Profile({ user }: { user: UserProfile | null }) {
   useEffect(() => {
     if (user) {
       setLoading(true);
-      const unsubscribeOrders = store.subscribeOrders((allOrders) => {
-        const userOrders = allOrders.filter(o => o.customerId === user.uid);
-        setOrders(userOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+      const unsubscribeOrders = store.subscribeUserOrders(user.uid, (userOrders) => {
+        setOrders(userOrders);
         setLoading(false);
       });
       

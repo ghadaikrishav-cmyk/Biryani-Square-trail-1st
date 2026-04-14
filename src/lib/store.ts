@@ -556,6 +556,17 @@ export const store = {
       handleFirestoreError(error, OperationType.LIST, 'orders');
     });
   },
+  subscribeUserOrders: (userId: string, callback: (orders: Order[]) => void) => {
+    const q = query(collection(db, 'orders'), where('customerId', '==', userId));
+    return onSnapshot(q, (snapshot) => {
+      const orders = snapshot.docs
+        .map(doc => ({ ...doc.data(), id: doc.id } as Order))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      callback(orders);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, `orders (user: ${userId})`);
+    });
+  },
   saveOrder: async (order: Omit<Order, 'id'>) => {
     try {
       const docRef = await addDoc(collection(db, 'orders'), {

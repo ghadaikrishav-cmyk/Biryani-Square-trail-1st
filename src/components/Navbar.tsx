@@ -12,8 +12,7 @@ import { Order } from '../types';
 
 export default function Navbar({ user }: { user: UserProfile | null }) {
   const navigate = useNavigate();
-  const { items } = useCart();
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  const { items, isCartOpen, setIsCartOpen } = useCart();
   const [contactInfo, setContactInfo] = useState<ContactInfo | null>(null);
   const [activeOrderCount, setActiveOrderCount] = useState(0);
 
@@ -21,9 +20,8 @@ export default function Navbar({ user }: { user: UserProfile | null }) {
     store.getContact().then(setContactInfo);
     
     if (user) {
-      const unsubscribe = store.subscribeOrders((orders) => {
+      const unsubscribe = store.subscribeUserOrders(user.uid, (orders) => {
         const active = orders.filter(o => 
-          o.customerId === user.uid && 
           !['delivered', 'cancelled', 'picked-up'].includes(o.status)
         );
         setActiveOrderCount(active.length);

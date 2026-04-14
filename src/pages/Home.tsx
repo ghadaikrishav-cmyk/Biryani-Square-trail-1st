@@ -8,8 +8,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { formatPrice } from '../lib/utils';
 import { toast } from 'sonner';
 
+import { useCart } from '../lib/CartContext';
+
 export default function Home({ user }: { user: UserProfile | null }) {
   const navigate = useNavigate();
+  const { isCartOpen: isCartGlobalOpen } = useCart();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -68,8 +71,7 @@ export default function Home({ user }: { user: UserProfile | null }) {
     // Subscribe to Orders if user is logged in
     let unsubscribeOrders: (() => void) | undefined;
     if (user) {
-      unsubscribeOrders = store.subscribeOrders((allOrders) => {
-        const userOrders = allOrders.filter(o => o.customerId === user.uid);
+      unsubscribeOrders = store.subscribeUserOrders(user.uid, (userOrders) => {
         setMyOrders(userOrders);
       });
     }
@@ -802,26 +804,33 @@ export default function Home({ user }: { user: UserProfile | null }) {
           )}
         </AnimatePresence>
 
-        <button
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className={`flex items-center space-x-2 px-6 py-4 rounded-2xl font-bold shadow-2xl transition-all ${
-            isMenuOpen 
-              ? 'bg-gray-800 text-white' 
-              : 'bg-gray-800 text-white hover:bg-gray-900'
-          }`}
-        >
-          {isMenuOpen ? (
-            <>
-              <XCircle className="w-5 h-5" />
-              <span>Close</span>
-            </>
-          ) : (
-            <>
-              <UtensilsCrossed className="w-5 h-5" />
-              <span>Menu</span>
-            </>
+        <AnimatePresence>
+          {!isCartGlobalOpen && (
+            <motion.button
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0, opacity: 0 }}
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className={`flex items-center space-x-2 px-6 py-4 rounded-2xl font-bold shadow-2xl transition-all ${
+                isMenuOpen 
+                  ? 'bg-gray-800 text-white' 
+                  : 'bg-gray-800 text-white hover:bg-gray-900'
+              }`}
+            >
+              {isMenuOpen ? (
+                <>
+                  <XCircle className="w-5 h-5" />
+                  <span>Close</span>
+                </>
+              ) : (
+                <>
+                  <UtensilsCrossed className="w-5 h-5" />
+                  <span>Menu</span>
+                </>
+              )}
+            </motion.button>
           )}
-        </button>
+        </AnimatePresence>
       </div>
     </div>
   );
