@@ -9,6 +9,7 @@ import * as XLSX from 'xlsx';
 import { generateItemImage } from '../services/geminiService';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { playSound } from '../lib/notifications';
+import { OrderId } from '../components/OrderId';
 
 export default function AdminDashboard({ user }: { user: UserProfile | null }) {
   const [activeTab, setActiveTab] = useState<'inventory' | 'orders' | 'slides' | 'customers' | 'stats' | 'settings' | 'categories'>('orders');
@@ -87,7 +88,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
           playSound('NEW_ORDER');
           newOrderIds.forEach(id => {
             const order = newOrders.find(o => o.id === id);
-            toast.success(`New Order Received! #${id.slice(-6)}`, {
+            toast.success(`New Order Received! #${id}`, {
               description: `From ${order?.customerName || 'Customer'}`,
               icon: <Bell className="w-4 h-4 text-orange-500" />,
               duration: 10000,
@@ -156,7 +157,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
   const exportToExcel = () => {
     try {
       const exportData = orders.map(order => ({
-        'Order ID': order.id.slice(-6),
+        'Order ID': order.id,
         'Date': new Date(order.createdAt).toLocaleDateString(),
         'Time': new Date(order.createdAt).toLocaleTimeString(),
         'Customer Name': order.customerName,
@@ -763,7 +764,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                   <div key={order.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-2">
                       <div className="flex items-center space-x-3">
-                        <span className="text-xs font-bold bg-gray-100 text-gray-600 px-2 py-1 rounded">#{order.id.slice(-6)}</span>
+                        <OrderId id={order.id} className="text-xs font-bold bg-gray-100 text-gray-600 px-2 py-1 rounded" />
                         <h3 className="font-bold text-lg">{order.customerName}</h3>
                         <span className={`text-xs font-bold px-2 py-1 rounded capitalize ${
                           ['delivered', 'picked-up'].includes(order.status) ? 'bg-green-100 text-green-600' :

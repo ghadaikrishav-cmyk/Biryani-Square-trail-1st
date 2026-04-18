@@ -12,6 +12,13 @@ export function formatPrice(price: number) {
   }).format(price);
 }
 
+export function generateOrderId() {
+  const base = 9990000;
+  // Generate a random number between 1 and 9999 to add to the base
+  const randomSuffix = Math.floor(Math.random() * 9999) + 1;
+  return `BS${base + randomSuffix}`;
+}
+
 export async function compressImage(fileOrBase64: File | string, maxWidth = 800, maxHeight = 600, quality = 0.7): Promise<string> {
   let base64Str: string;
   

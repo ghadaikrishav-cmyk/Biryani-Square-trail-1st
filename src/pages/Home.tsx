@@ -7,6 +7,7 @@ import { Search, Filter, Clock, CheckCircle, Truck, ExternalLink, ChevronDown, C
 import { motion, AnimatePresence } from 'motion/react';
 import { formatPrice } from '../lib/utils';
 import { toast } from 'sonner';
+import { OrderId } from '../components/OrderId';
 
 import { useCart } from '../lib/CartContext';
 
@@ -34,7 +35,11 @@ export default function Home({ user }: { user: UserProfile | null }) {
     if (!trackOrderId.trim()) return;
 
     const orders = await store.getOrders();
-    const order = orders.find(o => o.id.toLowerCase() === trackOrderId.toLowerCase() || o.id.slice(-6).toLowerCase() === trackOrderId.toLowerCase());
+    const order = orders.find(o => 
+      o.id.toLowerCase() === trackOrderId.toLowerCase() || 
+      o.id.slice(-4).toLowerCase() === trackOrderId.toLowerCase() ||
+      o.id.slice(-6).toLowerCase() === trackOrderId.toLowerCase()
+    );
     
     if (order) {
       setTrackedOrder(order);
@@ -146,7 +151,9 @@ export default function Home({ user }: { user: UserProfile | null }) {
               <div className="p-6 border-b flex items-center justify-between bg-orange-500 text-white">
                 <div className="flex items-center space-x-3">
                   <Clock className="w-6 h-6" />
-                  <h3 className="text-xl font-bold">Track Order #{trackedOrder.id.slice(-6)}</h3>
+                  <h3 className="text-xl font-bold flex items-center">
+                    Track Order <span className="ml-2"><OrderId id={trackedOrder.id} highlightClass="text-orange-200" /></span>
+                  </h3>
                 </div>
                 <button onClick={() => setIsTrackModalOpen(false)} className="p-2 hover:bg-white/20 rounded-full transition-colors">
                   <XCircle className="w-6 h-6" />
@@ -377,7 +384,7 @@ export default function Home({ user }: { user: UserProfile | null }) {
                       </div>
                       <div>
                         <p className="text-sm font-bold text-gray-900 capitalize">Order {order.status.replace(/-/g, ' ')}</p>
-                        <p className="text-xs text-gray-500">#{order.id.slice(-6)} • {order.items.length} items • {formatPrice(order.totalAmount)}</p>
+                        <p className="text-xs text-gray-500"><OrderId id={order.id} className="inline" /> • {order.items.length} items • {formatPrice(order.totalAmount)}</p>
                       </div>
                     </div>
                     <div className="flex items-center space-x-4">

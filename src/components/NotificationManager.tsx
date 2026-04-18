@@ -29,7 +29,7 @@ export default function NotificationManager({ user }: { user: UserProfile | null
         if (prevStatus && prevStatus !== order.status && order.status === 'ready-for-pickup') {
           playSound('READY_FOR_PICKUP');
           toast.success('Order Ready for Pickup!', {
-            description: `Your order #${order.id.slice(-6)} is ready at the restaurant.`,
+            description: `Your order #${order.id} is ready at the restaurant.`,
             icon: <CheckCircle className="w-5 h-5 text-green-500" />,
             duration: 15000,
           });

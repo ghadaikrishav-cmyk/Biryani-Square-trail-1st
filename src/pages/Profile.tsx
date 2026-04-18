@@ -6,6 +6,7 @@ import { formatPrice } from '../lib/utils';
 import { motion } from 'motion/react';
 import { ShoppingBag, Clock, MapPin, Phone, User, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { OrderId } from '../components/OrderId';
 
 export default function Profile({ user }: { user: UserProfile | null }) {
   const navigate = useNavigate();
@@ -124,7 +125,7 @@ export default function Profile({ user }: { user: UserProfile | null }) {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-2 flex-1">
                     <div className="flex items-center space-x-3">
-                      <span className="text-[10px] font-black bg-gray-900 text-white px-2 py-0.5 rounded uppercase tracking-wider">#{order.id.slice(-6)}</span>
+                      <OrderId id={order.id} className="text-[10px] font-black bg-gray-900 text-white px-2 py-0.5 rounded uppercase tracking-wider" highlightClass="text-orange-400" />
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider ${
                         order.status === 'delivered' ? 'bg-green-500 text-white' :
                         order.status === 'cancelled' ? 'bg-red-500 text-white' :

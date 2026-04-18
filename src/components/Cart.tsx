@@ -1,12 +1,13 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { X, ShoppingBag, Plus, Minus, Trash2, Copy, Check, MessageCircle, Tag } from 'lucide-react';
+import { X, ShoppingBag, Plus, Minus, Trash2, Copy, Check, MessageCircle, Tag, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCart } from '../lib/CartContext';
-import { formatPrice } from '../lib/utils';
+import { formatPrice, generateOrderId } from '../lib/utils';
 import { store } from '../lib/store';
 import { toast } from 'sonner';
 import React, { useState } from 'react';
 import { Order, DeliverySettings, Coupon } from '../types';
 import { QRCodeSVG } from 'qrcode.react';
+import { OrderId } from './OrderId';
 
 export default function Cart({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { items, total, updateQuantity, removeFromCart, clearCart } = useCart();
@@ -155,7 +156,7 @@ export default function Cart({ isOpen, onClose }: { isOpen: boolean; onClose: ()
         });
       }
 
-      const orderId = Math.random().toString(36).substring(7);
+      const orderId = generateOrderId();
       const orderData: Order = {
         id: orderId,
         customerId: userProfile.uid,
@@ -624,40 +625,3 @@ export default function Cart({ isOpen, onClose }: { isOpen: boolean; onClose: ()
   );
 }
 
-function ArrowLeft({ className }: { className?: string }) {
-  return (
-    <svg 
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={className}
-    >
-      <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
-    </svg>
-  );
-}
-
-function ArrowRight({ className }: { className?: string }) {
-  return (
-    <svg 
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={className}
-    >
-      <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-    </svg>
-  );
-}
