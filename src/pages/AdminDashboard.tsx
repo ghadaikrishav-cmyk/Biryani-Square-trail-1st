@@ -829,13 +829,13 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                       <div className="text-right mr-4 space-y-1">
                         <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Total Amount</p>
                         <div className="text-[10px] text-gray-500 font-medium space-y-0.5">
-                          {order.packagingTotal && order.packagingTotal > 0 && (
+                          {!!(order.packagingTotal && order.packagingTotal > 0) && (
                             <p>Packaging: {formatPrice(order.packagingTotal)}</p>
                           )}
-                          {order.deliveryFee && order.deliveryFee > 0 && (
+                          {!!(order.deliveryFee && order.deliveryFee > 0) && (
                             <p>Delivery: {formatPrice(order.deliveryFee)}</p>
                           )}
-                          {order.gstAmount !== undefined && (
+                          {order.gstAmount !== undefined && order.gstAmount > 0 && (
                             <p>GST: {formatPrice(order.gstAmount)}</p>
                           )}
                         </div>

@@ -11,22 +11,24 @@ interface OrderIdProps {
 export const OrderId: React.FC<OrderIdProps> = ({ 
   id, 
   className, 
-  highlightClass = "text-orange-500",
+  highlightClass = "text-orange-600 font-black",
   showHash = true
 }) => {
   // If the ID is a short random string (old format), just show it normally
-  if (!id.startsWith('BS') || id.length < 4) {
-    return <span className={cn("font-mono", className)}>{showHash && "#"}{id.toUpperCase()}</span>;
+  const cleanId = id.startsWith('#') ? id.slice(1) : id;
+  
+  if (!cleanId.toUpperCase().startsWith('BS') || cleanId.length < 6) {
+    return <span className={cn("font-mono", className)}>{showHash && "#"}{cleanId.toUpperCase()}</span>;
   }
 
-  const prefix = id.slice(0, -4);
-  const lastFour = id.slice(-4);
+  const prefix = cleanId.slice(0, -4);
+  const lastFour = cleanId.slice(-4);
 
   return (
     <span className={cn("font-mono inline-flex items-center", className)}>
       {showHash && "#"}
-      <span>{prefix}</span>
-      <span className={cn("font-bold", highlightClass)}>{lastFour}</span>
+      <span>{prefix.toUpperCase()}</span>
+      <span className={cn(highlightClass)}>{lastFour}</span>
     </span>
   );
 };

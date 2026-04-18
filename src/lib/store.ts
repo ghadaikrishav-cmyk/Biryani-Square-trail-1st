@@ -580,13 +580,13 @@ export const store = {
       }
     });
   },
-  saveOrder: async (order: Omit<Order, 'id'>) => {
+  saveOrder: async (order: Order) => {
     try {
-      const docRef = await addDoc(collection(db, 'orders'), {
+      await setDoc(doc(db, 'orders', order.id), {
         ...order,
         createdAt: new Date().toISOString()
       });
-      return docRef.id;
+      return order.id;
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'orders');
     }
