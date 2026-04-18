@@ -28,6 +28,7 @@ export interface MenuItem {
   name: string;
   description: string;
   price: number;
+  packagingCharge?: number;
   category: string;
   subCategory?: string;
   dietaryType?: 'veg' | 'non-veg' | 'egg';
@@ -56,9 +57,13 @@ export interface Order {
     itemId: string;
     name: string;
     price: number;
+    packagingCharge?: number;
     quantity: number;
   }[];
   totalAmount: number;
+  gstAmount?: number;
+  packagingTotal?: number;
+  deliveryFee?: number;
   status: 'pending' | 'accepted' | 'preparing' | 'ready-for-pickup' | 'picked-up' | 'out-for-delivery' | 'delivered' | 'cancelled';
   deliveryType: 'delivery' | 'pickup';
   createdAt: string;
@@ -90,6 +95,7 @@ export interface ContactInfo {
 export interface DeliverySettings {
   threshold: number;
   fee: number;
+  gstPercentage?: number;
 }
 
 export interface Coupon {

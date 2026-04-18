@@ -120,7 +120,10 @@ export default function Cart({ isOpen, onClose }: { isOpen: boolean; onClose: ()
     ? (total < deliverySettings.threshold ? deliverySettings.fee : 0)
     : 0;
   
-  const finalTotal = total + deliveryCharge - discountAmount;
+  const packagingTotal = items.reduce((sum, item) => sum + (item.packagingCharge || 0) * item.quantity, 0);
+  const taxableAmount = total + deliveryCharge + packagingTotal - discountAmount;
+  const gstAmount = taxableAmount * ((deliverySettings.gstPercentage || 0) / 100);
+  const finalTotal = taxableAmount + gstAmount;
 
   const handleCheckout = async () => {
     const userProfile = await store.getUser(store.getCurrentUser()?.uid || '');
@@ -162,9 +165,13 @@ export default function Cart({ isOpen, onClose }: { isOpen: boolean; onClose: ()
           itemId: i.id,
           name: i.name,
           price: i.price,
+          packagingCharge: i.packagingCharge,
           quantity: i.quantity
         })),
         totalAmount: finalTotal,
+        gstAmount: gstAmount,
+        packagingTotal: packagingTotal,
+        deliveryFee: deliveryCharge,
         status: 'pending',
         deliveryType: deliveryType,
         createdAt: new Date().toISOString(),
@@ -533,6 +540,12 @@ export default function Cart({ isOpen, onClose }: { isOpen: boolean; onClose: ()
                     <span>Subtotal</span>
                     <span>{formatPrice(total)}</span>
                   </div>
+                  {packagingTotal > 0 && (
+                    <div className="flex items-center justify-between text-sm text-gray-600">
+                      <span>Packaging Charge</span>
+                      <span>{formatPrice(packagingTotal)}</span>
+                    </div>
+                  )}
                   {deliveryType === 'delivery' && (
                     <div className="flex items-center justify-between text-sm text-gray-600">
                       <span>Delivery Charge</span>
@@ -547,6 +560,10 @@ export default function Cart({ isOpen, onClose }: { isOpen: boolean; onClose: ()
                       <span>-{formatPrice(discountAmount)}</span>
                     </div>
                   )}
+                  <div className="flex items-center justify-between text-sm text-gray-600">
+                    <span>GST ({deliverySettings.gstPercentage || 0}%)</span>
+                    <span>{formatPrice(gstAmount)}</span>
+                  </div>
                   <div className="flex items-center justify-between text-lg font-bold pt-2 border-t">
                     <span>Total Amount</span>
                     <span className="text-orange-500">{formatPrice(finalTotal)}</span>

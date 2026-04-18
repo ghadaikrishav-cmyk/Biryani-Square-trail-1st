@@ -416,7 +416,8 @@ export const INITIAL_CATEGORIES = ['Recommended', 'Biryani', 'Starters', 'Main C
 
 export const INITIAL_DELIVERY_SETTINGS: DeliverySettings = {
   threshold: 499,
-  fee: 50
+  fee: 50,
+  gstPercentage: 5
 };
 
 export const store = {

@@ -492,8 +492,19 @@ export default function Home({ user }: { user: UserProfile | null }) {
                                   </div>
                                 )}
                               </div>
-                              <div className="text-right shrink-0">
-                                <p className="text-[10px] text-gray-400 uppercase font-bold">Total Paid</p>
+                              <div className="text-right shrink-0 space-y-1">
+                                <p className="text-[10px] text-gray-400 uppercase font-bold">Total Amount</p>
+                                <div className="text-[10px] text-gray-500 font-medium space-y-0.5">
+                                  {order.packagingTotal && order.packagingTotal > 0 && (
+                                    <p>Packaging: {formatPrice(order.packagingTotal)}</p>
+                                  )}
+                                  {order.deliveryFee && order.deliveryFee > 0 && (
+                                    <p>Delivery: {formatPrice(order.deliveryFee)}</p>
+                                  )}
+                                  {order.gstAmount !== undefined && (
+                                    <p>GST: {formatPrice(order.gstAmount)}</p>
+                                  )}
+                                </div>
                                 <p className="text-sm font-black text-orange-500">{formatPrice(order.totalAmount)}</p>
                               </div>
                             </div>

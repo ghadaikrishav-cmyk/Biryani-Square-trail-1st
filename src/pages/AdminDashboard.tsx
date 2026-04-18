@@ -25,7 +25,8 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
   });
   const [deliverySettings, setDeliverySettings] = useState<DeliverySettings>({
     threshold: 499,
-    fee: 50
+    fee: 50,
+    gstPercentage: 5
   });
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [isAddingSlide, setIsAddingSlide] = useState(false);
@@ -58,6 +59,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
     name: '',
     description: '',
     price: 0,
+    packagingCharge: 0,
     category: 'Main Course' as MenuItem['category'],
     dietaryType: 'veg' as MenuItem['dietaryType'],
     imageUrl: 'https://picsum.photos/seed/food/400/300',
@@ -823,8 +825,19 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
-                      <div className="text-right mr-4">
+                      <div className="text-right mr-4 space-y-1">
                         <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Total Amount</p>
+                        <div className="text-[10px] text-gray-500 font-medium space-y-0.5">
+                          {order.packagingTotal && order.packagingTotal > 0 && (
+                            <p>Packaging: {formatPrice(order.packagingTotal)}</p>
+                          )}
+                          {order.deliveryFee && order.deliveryFee > 0 && (
+                            <p>Delivery: {formatPrice(order.deliveryFee)}</p>
+                          )}
+                          {order.gstAmount !== undefined && (
+                            <p>GST: {formatPrice(order.gstAmount)}</p>
+                          )}
+                        </div>
                         <p className="text-xl font-bold text-orange-500">{formatPrice(order.totalAmount)}</p>
                       </div>
                       
@@ -964,7 +977,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-3 gap-4">
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-1">Price (₹)</label>
                       <input
@@ -973,6 +986,15 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                         className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-orange-500 outline-none"
                         value={newItem.price}
                         onChange={(e) => setNewItem({ ...newItem, price: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Packaging (₹)</label>
+                      <input
+                        type="number"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-orange-500 outline-none"
+                        value={newItem.packagingCharge}
+                        onChange={(e) => setNewItem({ ...newItem, packagingCharge: Number(e.target.value) })}
                       />
                     </div>
                     <div>
@@ -1137,7 +1159,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-3 gap-4">
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-1">Price (₹)</label>
                       <input
@@ -1146,6 +1168,15 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                         className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 outline-none"
                         value={editingItem.price}
                         onChange={(e) => setEditingItem({ ...editingItem, price: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Packaging (₹)</label>
+                      <input
+                        type="number"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 outline-none"
+                        value={editingItem.packagingCharge || 0}
+                        onChange={(e) => setEditingItem({ ...editingItem, packagingCharge: Number(e.target.value) })}
                       />
                     </div>
                     <div>
@@ -1284,6 +1315,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                       <th className="px-6 py-4 text-sm font-bold text-gray-500 uppercase tracking-wider">Item</th>
                       <th className="px-6 py-4 text-sm font-bold text-gray-500 uppercase tracking-wider">Category</th>
                       <th className="px-6 py-4 text-sm font-bold text-gray-500 uppercase tracking-wider">Price</th>
+                      <th className="px-6 py-4 text-sm font-bold text-gray-500 uppercase tracking-wider">Pkg. Chg</th>
                       <th className="px-6 py-4 text-sm font-bold text-gray-500 uppercase tracking-wider">Status</th>
                       <th className="px-6 py-4 text-sm font-bold text-gray-500 uppercase tracking-wider text-right">Actions</th>
                     </tr>
@@ -1317,6 +1349,7 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                                 </td>
                                 <td className="px-6 py-4 text-gray-600">{item.category}</td>
                                 <td className="px-6 py-4 font-bold text-orange-500">{formatPrice(item.price)}</td>
+                                <td className="px-6 py-4 text-gray-500">{item.packagingCharge ? formatPrice(item.packagingCharge) : '—'}</td>
                                 <td className="px-6 py-4">
                                   <button
                                     onClick={() => toggleAvailability(item.id)}
@@ -1976,6 +2009,20 @@ export default function AdminDashboard({ user }: { user: UserProfile | null }) {
                           onChange={(e) => setDeliverySettings({ ...deliverySettings, fee: Number(e.target.value) })}
                         />
                         <p className="text-xs text-gray-400 mt-1">Fee applied if order total is less than the threshold.</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-1">
+                          GST Percentage (%)
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          step="0.1"
+                          className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-orange-500 outline-none"
+                          value={deliverySettings.gstPercentage || 0}
+                          onChange={(e) => setDeliverySettings({ ...deliverySettings, gstPercentage: Number(e.target.value) })}
+                        />
+                        <p className="text-xs text-gray-400 mt-1">GST applied on final total amount.</p>
                       </div>
                     </div>
                     <div className="pt-4">

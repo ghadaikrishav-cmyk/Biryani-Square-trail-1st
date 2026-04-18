@@ -159,7 +159,20 @@ export default function Profile({ user }: { user: UserProfile | null }) {
                           {contactInfo?.address || 'J2/504 The Meadows, Shantigram'}
                         </p>
                       ) : (
-                        <p className="text-2xl font-black text-gray-900">{formatPrice(order.totalAmount)}</p>
+                        <div className="space-y-1">
+                          <div className="text-[10px] text-gray-500 font-medium space-y-0.5">
+                            {order.packagingTotal && order.packagingTotal > 0 && (
+                              <p>Packaging: {formatPrice(order.packagingTotal)}</p>
+                            )}
+                            {order.deliveryFee && order.deliveryFee > 0 && (
+                              <p>Delivery: {formatPrice(order.deliveryFee)}</p>
+                            )}
+                            {order.gstAmount !== undefined && (
+                              <p>GST: {formatPrice(order.gstAmount)}</p>
+                            )}
+                          </div>
+                          <p className="text-2xl font-black text-gray-900">{formatPrice(order.totalAmount)}</p>
+                        </div>
                       )}
                     </div>
                     <button 
